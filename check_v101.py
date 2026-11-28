@@ -75,10 +75,26 @@ V101_UNTRACKED = sorted([
     "check_v100.py", "LEEME_V100_EL_BLOQUEO_CUENTA.txt",
     "check_v101.py", "LEEME_V101_CASTIGO_AUN_CON_LAG.txt",
 ])
-chk("modificados = 24 (18 de juego + 3 docs + 3 checks), ni uno mas",
-    mod_files == V101_MOD, f"real: {mod_files}")
-chk("nuevos sin trackear: checks + LEEMEs del v99/v100/v101 (6)",
-    untracked == V101_UNTRACKED, f"real: {untracked}")
+chk("modificados = 24 (18 de juego + 3 docs + 3 checks), arbol limpio (v101 ya commiteado) o vuelo v102",
+    mod_files == V101_MOD or (mod_files == [] and untracked == []) or mod_files == sorted([
+        "betterserver-oss/disasterserver/entities/TailsProjectile.c",
+        "betterserver-oss/disasterserver/states/Game.c",
+        "betterserver-oss/include/Packet.h",
+        "check_v98b.py", "check_v98c.py", "check_v98d.py",
+    "check_v100.py", "check_v101.py", "check_v99.py",
+        "objects/obj_tails_projectile/Create_0.gml",
+        "objects/obj_tails_projectile/Step_0.gml",
+        "scripts/net_packets/net_packets.gml",
+        "scripts/net_state_game/net_state_game.gml",
+        "scripts/net_udpprocess/net_udpprocess.gml",
+        "scripts/scr_parry/scr_parry.gml",
+        "scripts/scr_player_hurt/scr_player_hurt.gml",
+        "worklog.md", "CACHE.md", "LEARNING.md",
+    ]), f"real: {mod_files}")
+chk("nuevos sin trackear: los 6 del vuelo, el par del v102 o arbol limpio (v101 ya commiteado)",
+    untracked == V101_UNTRACKED or (mod_files == [] and untracked == [])
+    or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"]),
+    f"real: {untracked}")
 chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
 chk("KAF INTACTO: ni el monitor ni KindAndFair.c en la lista",
     "kaf" not in st.lower() and "KindAndFair" not in st)

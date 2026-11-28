@@ -747,6 +747,22 @@ function scr_player_hurt(damage, xpw=4, ypw=-6, sndid=snd_hurt, blood=spr_blood1
                                 // atacante en SU propio cliente, que ya NO exige que
                                 // el ataque siga activo a la llegada (con lag el
                                 // golpe ya termino alla y el stun se perdia).
+                                // v102 (AUDITORIA DE ESCUDOS): el zap sale SOLO si
+                                // el golpe VINO del bando EXE (exeSource o el dueno
+                                // exacto de un proyectil). Antes la busqueda corria
+                                // por CUALQUIER dano > 0: un PELIGRO DEL MAPA (torre
+                                // oscura, humo del YCR, lava, pinchos) rompia el
+                                // escudo y le endosaba el stun al exe mas cercano que
+                                // estuviera atacando — castigo SIN CULPABLE, a
+                                // cualquier distancia («sin importar la distancia»
+                                // era para el que la rompio, no para un inocente).
+                                // Y de paso la busqueda SOLO acepta puppets del
+                                // bando EXE (exe real o demonizado): antes un ALIADO
+                                // saltando cerca le robaba el zap al exe de verdad
+                                // (la senal iba al nid del aliado, su cliente la
+                                // ignora por el gate de bando y el escudo "no
+                                // stuneaba a nadie"). El escudo en si sigue
+                                // absorbiendo CUALQUIER golpe (regla de siempre).
                                 var _zapNid = -1;
                                 // v98d (duena): "buscar al que causo el ataque y aplicarle
                                 // el stun TAMBIEN". Si el golpe lo causo un PROYECTIL, su
@@ -757,7 +773,7 @@ function scr_player_hurt(damage, xpw=4, ypw=-6, sndid=snd_hurt, blood=spr_blood1
                                 // las causas sin nid (attackerNid = -1: melee, hazards).
                                 if(attackerNid >= 0)
                                         _zapNid = attackerNid;
-                                else if(instance_exists(obj_player_puppet))
+                                else if(exeSource && instance_exists(obj_player_puppet))
                                 {
                                         var _zapper = noone;
                                         var _zd = 0;
@@ -765,6 +781,16 @@ function scr_player_hurt(damage, xpw=4, ypw=-6, sndid=snd_hurt, blood=spr_blood1
                                         for(var _pi = 0; _pi < _pcount; _pi++)
                                         {
                                                 var _pp = instance_find(obj_player_puppet, _pi);
+                                                // v102: SOLO puppets del bando EXE — el exe
+                                                // real (character == CHARACTER_EXE, mismo
+                                                // predicado de la tabla de dano de su Step) o
+                                                // un demonizado. Un aliado saltando no puede
+                                                // robarle el zap. (Nada de leer globalExe aqui:
+                                                // no tiene default en el Create del puppet — lo
+                                                // setea la sincronizacion de red y un puppet
+                                                // recien creado reventaria al leerlo.)
+                                                if(!(_pp.character == CHARACTER_EXE || _pp.isDemonized))
+                                                        continue;
                                                 // isInactive (desconectado): su state se congelo —
                                                 // mismo filtro de las busquedas de scr_jinna_special
                                                 if(_pp.isDead || _pp.isHiding || _pp.isInactive)

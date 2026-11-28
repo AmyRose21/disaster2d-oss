@@ -3346,18 +3346,25 @@ function net_state_game(rbuff, nps, isPasstrough)
                 }
                 
                 case PacketType.SERVER_TPROJECTILE_STATE:
-                {                               
+                {
                         if(isPasstrough)
                                 break;
-                                
+
                         var _state = buffer_read_s(rbuff, buffer_u8);
-                        
+
+                        // v102 (AUDITORIA DE ESCUDOS — laser fantasma): el
+                        // server permite hasta 3 tproj a la vez (cooldowns POR
+                        // JUGADOR: partidas con 2+ Tails) y este receptor ya
+                        // NO es de instancia unica: cada instancia guarda su
+                        // projId (u16 al FINAL del paquete, patron fwId de
+                        // la flecha de Fleetway) y el destroy/deflect de
+                        // abajo apuntan AL SUYO. buffer_read_s devuelve -1
+                        // leyendo el id que NO viene (server viejo): todo
+                        // cae al comportamiento de siempre (antes el guard
+                        // "instance_exists" del spawn hacia INVISIBLE al 2.o
+                        // laser de otro Tails: sin dano, sin parry posible).
                         if(_state == 0) // Spawn
-                        {       
-                                // Dont spawn again
-                                if(instance_exists(obj_tails_projectile))
-                                        break;
-                                        
+                        {
                                 var _xx = buffer_read_s(rbuff, buffer_u16);
                                 var _yy = buffer_read_s(rbuff, buffer_u16);
                                 var _owner = buffer_read_s(rbuff, buffer_u16);
@@ -3365,7 +3372,8 @@ function net_state_game(rbuff, nps, isPasstrough)
                                 var _dmg = buffer_read_s(rbuff, buffer_u8);
                                 var _exe = buffer_read_s(rbuff, buffer_bool);
                                 var _charge = buffer_read_s(rbuff, buffer_u8);
-                                
+                                var _pid = buffer_read_s(rbuff, buffer_u16); // v102: id de la entidad (-1 = server viejo)
+
                                 var inst = instance_create_depth(_xx, _yy, 0, obj_tails_projectile);
                                 inst.image_index = _charge;
                                 inst.image_xscale = _dir;
@@ -3379,26 +3387,53 @@ function net_state_game(rbuff, nps, isPasstrough)
                                 // (scr_player_hurt con attackerNid exacto) y el credito de
                                 // las cajas item rotas por proyectil (obj_itembox/Step_2).
                                 inst.ownerNid = _owner;
+                                inst.projId = _pid;
                         }
                         else if(_state == 2) //Destroy
                         {
-                                if(!instance_exists(obj_tails_projectile))
-                                        break;
-                                        
-                                with(obj_tails_projectile)
-                                        _destroy();
+                                var _dpid = buffer_read_s(rbuff, buffer_u16); // v102: id de la que muere (-1 = server viejo)
+
+                                if(_dpid > 0)
+                                {
+                                        // MUERE ESA: el destroy de un laser fantasma del
+                                        // server viejo ya no mata al laser visible de otro
+                                        with(obj_tails_projectile)
+                                        {
+                                                if(projId == _dpid)
+                                                        _destroy();
+                                        }
+                                }
+                                else
+                                {
+                                        // server viejo (una sola instancia alla): todas
+                                        with(obj_tails_projectile)
+                                                _destroy();
+                                }
                         }
                         else if(_state == 3) // Deflect (PARRY DE SONIC): el laser pasa al lado de Sonic
                         {
-                                if(!instance_exists(obj_tails_projectile))
-                                        break;
-                                
                                 var _ddir = buffer_read_s(rbuff, buffer_s8);
-                                
-                                // Struct access (como el spawn original): 'dir' a secas dentro de un with
-                                // colisionaria con la var local 'dir' del case del snowball de este script
-                                var _laser = instance_find(obj_tails_projectile, 0);
-                                if(!_laser.isBreaking)
+                                var _fpid = buffer_read_s(rbuff, buffer_u16); // v102: id de la volteada (-1 = server viejo)
+
+                                var _laser = noone;
+
+                                if(_fpid > 0)
+                                {
+                                        // se voltaea ESA (con 2+ lasers en vuelo el
+                                        // instance_find(0) de siempre volteaba a otra)
+                                        with(obj_tails_projectile)
+                                        {
+                                                if(projId == _fpid)
+                                                {
+                                                        _laser = id;
+                                                        break;
+                                                }
+                                        }
+                                }
+                                else
+                                        _laser = instance_find(obj_tails_projectile, 0);
+
+                                if(_laser != noone && !_laser.isBreaking)
                                 {
                                         _laser.isExe = false;
                                         _laser.dir = _ddir;

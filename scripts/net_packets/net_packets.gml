@@ -453,7 +453,24 @@ enum PacketType
            AL FINAL en los DOS lados. */
         CLIENT_METALAMY_BULLET_DEFLECT,
         CLIENT_FWBOLT_DEFLECT,
-        CLIENT_BLAZE_FIREBALL_DEFLECT
+        CLIENT_BLAZE_FIREBALL_DEFLECT,
+
+        /* v102 (AUDITORIA DE ESCUDOS — el laser fantasma): el server
+           permite hasta 3 tproj a la vez (cooldowns POR JUGADOR desde
+           v2.1.3: hay partidas con 2+ Tails) pero el cliente solo
+           aceptaba UNA instancia (el guard del spawn) — el 2.o laser
+           de otro Tails era un FANTASMA: invisible, sin dano y sin
+           parry posible. Mismo patron del fwid de la flecha de
+           Fleetway: TODOS los paquetes del tproj ganan el u16 del id
+           de la entidad ANADIDO AL FINAL (spawn 0 / destroy 2 /
+           deflect 3). Los pedidos de los clientes v102+ viajan como
+           CLIENT_TPROJECTILE_DEFLECT_ID (u16 id) y
+           CLIENT_TPROJECTILE_HIT_ID (u16 id — despawn de la instancia
+           exacta que se rompio); los sin cuerpo quedan para los
+           clientes v101-. Mismo orden que include/Packet.h; anadido
+           AL FINAL en los DOS lados. */
+        CLIENT_TPROJECTILE_DEFLECT_ID,
+        CLIENT_TPROJECTILE_HIT_ID
 }
 
 #macro STATE_PENDING -1

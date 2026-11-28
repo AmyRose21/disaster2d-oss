@@ -1004,6 +1004,10 @@ function scr_parry_detect()
         }
 
         // laser de Tails (isExe) tocando a Sonic o a un aliado del aura
+        // v102 (laser fantasma): el pedido lleva el projId de la instancia
+        // TOCADA — con 2+ lasers en vuelo (2+ Tails) el sin cuerpo volteaba
+        // a otra. Sin id (server viejo) el paquete de siempre.
+        var _tpId = -1;
         if(!_hit && instance_exists(obj_tails_projectile))
         {
                 with(obj_tails_projectile)
@@ -1013,6 +1017,7 @@ function scr_parry_detect()
 
                         if(scr_parry_bbox_overlap(self, _me))
                         {
+                                _tpId = projId;
                                 _hit = true;
                                 break;
                         }
@@ -1034,6 +1039,10 @@ function scr_parry_detect()
                                         // esta tocando al aliado: el desvio nunca se pedia.
                                         if(scr_parry_bbox_overlap(self, other))
                                         {
+                                                // _tpId es local del script (asignacion plana,
+                                                // igual que _hit); other = el laser concreto
+                                                // del with de afuera (v90)
+                                                _tpId = other.projId;
                                                 _hit = true;
                                                 break;
                                         }
@@ -1047,6 +1056,11 @@ function scr_parry_detect()
                 if(_hit)
                 {
                         var _pk = cpacket_tcp(PacketType.CLIENT_TPROJECTILE_DEFLECT);
+                        if(_tpId >= 0)
+                        {
+                                _pk = cpacket_tcp(PacketType.CLIENT_TPROJECTILE_DEFLECT_ID);
+                                buffer_write(_pk, buffer_u16, _tpId);
+                        }
                         send_server_tcp(_pk);
                 }
         }

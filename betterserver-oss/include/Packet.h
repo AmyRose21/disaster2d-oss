@@ -455,7 +455,29 @@ typedef enum
            laser de Tails. Anadido AL FINAL en los DOS lados. */
         CLIENT_METALAMY_BULLET_DEFLECT,
         CLIENT_FWBOLT_DEFLECT,
-        CLIENT_BLAZE_FIREBALL_DEFLECT
+        CLIENT_BLAZE_FIREBALL_DEFLECT,
+
+        /* v102 (AUDITORIA DE ESCUDOS — el laser fantasma): el server
+           permite hasta 3 tproj a la vez (los cooldowns son POR JUGADOR
+           desde v2.1.3: hay partidas con 2+ Tails) pero el cliente solo
+           aceptaba UNA instancia (guard "instance_exists" en el spawn
+           del SERVER_TPROJECTILE_STATE) — el 2.o laser de otro Tails era
+           un FANTASMA: invisible en todas las pantallas, sin dano (el
+           dano lo aplica la instancia en el cliente de la victima) e
+           imposible de parrear/devolver. Mismo patron del fwid de la
+           flecha de Fleetway: TODOS los paquetes del tproj ganan el u16
+           del id de la entidad ANADIDO AL FINAL (los clientes viejos
+           leen su prefijo e ignoran el resto): spawn (estado 0),
+           destroy (estado 2) y deflect (estado 3) lo llevan. El pedido
+           CLIENT_TPROJECTILE_DEFLECT sin cuerpo queda para los clientes
+           v101- (ellos siguen siendo de instancia unica: el
+           flip-por-primero les es exacto). Lo mismo para el HIT: el
+           CLIENT_TPROJECTILE_HIT_ID (u16 id) despawnea la instancia
+           EXACTA que se rompio (antes, con 2+ lasers, el HIT sin cuerpo
+           despawneaba al primero y mataba al laser visible del otro
+           Tails). Anadido AL FINAL en los DOS lados. */
+        CLIENT_TPROJECTILE_DEFLECT_ID,
+        CLIENT_TPROJECTILE_HIT_ID
 } PacketType;
 
 typedef struct

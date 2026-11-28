@@ -1,0 +1,85 @@
+════════════════════════════════════════════════════════════════════
+ v102 — AUDITORÍA DE ESCUDOS (2 bugs encontrados y arreglados)
+════════════════════════════════════════════════════════════════════
+
+TU PEDIDO
+─────────
+«A ver qué otro bug hay en el juego con los escudos y eso, porque así
+como pasó con el escudo eléctrico no quiero más sorpresas.»
+
+QUÉ AUDITÉ
+──────────
+TODOS los caminos de escudo/bloqueo/daño, uno por uno: el pipeline
+entero de scr_player_hurt con sus 54 llamadas de daño clasificadas
+(de dónde viene cada golpe), el parry completo (scr_parry), el escudo
+de Kris y el Love, el Step del puppet (los 1137 líneas), los 4
+proyectiles con deflect, el receptor de señales de red, el anti-cheat
+del server y los 5 handlers de deflect. Verifiqué por familia de
+bug: gates de lag, efectos dentro de throttles, atribución al
+atacante equivocado, estados inválidos y trenes de golpes múltiples.
+
+LO QUE ESTÁ SANO (buena noticia)
+───────────────────────────────
+El parry de Sonic/Amy y el escudo de Kris quedaron sanos con todos
+los fixes del v98-v101: la negación, el stun con lag, el Love del
+bloqueo, el escudo direccional. Nada nuevo ahí.
+
+BUG 1 — EL ZAP DEL ESCUDO ELÉCTRICO STUNEABA AL QUE NO FUE
+──────────────────────────────────────────────────────────
+La búsqueda del atacante (cuando el escudo se rompe) corría por
+CUALQUIER daño, viniera de donde viniera, y sin filtro de bando.
+Dos consecuencias:
+
+  • Un PELIGRO DEL MAPA (la torre oscura, el humo del YCR, la lava,
+    los pinchos) te rompía el escudo y le endosaba el stun al exe
+    más cercano que estuviera atacando — a CUALQUIER distancia.
+    Castigo sin culpa: el exe se quedaba stuneado porque TÚ tocaste
+    unos pinchos.
+
+  • Un ALIADO tuyo saltando cerca le robaba el zap al exe de verdad:
+    la señal iba al nid del aliado, su cliente la ignora (el receptor
+    solo stunea al bando EXE) y el escudo "no stuneaba a nadie".
+
+ARREGLO: el zap ahora solo sale si el golpe VINO del bando EXE (el
+golpe del exe/esbirro, o el dueño exacto de un proyectil — tu regla
+del v92: «SI detecta quién lo rompió»), y la búsqueda solo acepta
+puppets del bando EXE. Los peligros del mapa siguen rompiendo el
+escudo (eso no cambia: absorbe cualquier golpe) pero ya no stunean
+a nadie.
+
+BUG 2 — EL LASER FANTASMA (el 2º laser de otro Tails no existía)
+────────────────────────────────────────────────────────────────
+El server permite hasta 3 lasers en vuelo a la vez (los cooldowns
+son POR JUGADOR: en tu partida puede haber 2+ Tails), pero el
+cliente solo aceptaba UNA instancia: cuando un segundo Tails
+disparaba, TODAS las pantallas ignoraban el spawn. Ese laser era un
+fantasma: invisible, no golpeaba a nadie y era imposible de
+bloquear/devolver con el parry. Y de regalo: los paquetes de
+destrucción/deflect/tick iban SIN id, así que con 2 lasers en el
+aire apuntaban a "la primera instancia" (que el laser de un Tails
+se rompiera podía matar al laser VISIBLE del otro).
+
+ARREGLO (el mismo patrón del fwId de la flecha de Amy Fleetway, que
+anda perfecto desde hace versiones): TODOS los paquetes del laser
+llevan ahora el id de su entidad, y el destroy/deflect/tick apuntan
+a SU instancia exacta. Compatible con clientes y servers viejos en
+ambos sentidos (el que no recibe id cae al comportamiento de antes).
+
+OJO — HAY QUE RECOMPILAR EL SERVER
+─────────────────────────────────
+Este zip incluye cambios en C del server (Game.c, Packet.h,
+TailsProjectile.c). Después de aplicar, recompilá el server con tu
+compilar_server.bat de siempre. El cliente viejo + server nuevo
+funciona; cliente nuevo + server viejo también (con los lasers
+comportándose como antes).
+
+VERIFICADO
+──────────
+check_v102.py 46 OK / 0 FAIL + los 6 checks anteriores parcheados
+al vuelo nuevo, todos en verde, sobre tu último commit. El C pasa
+el chequeo de sintaxis limpio (solo warnings que ya existían).
+
+EL ZIP (18 archivos)
+────────────────────
+16 modificados + check_v102 + este LEEME. Acumulativo sobre tu
+«ewe» del v101.

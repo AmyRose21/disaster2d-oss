@@ -135,14 +135,33 @@ elif mod_files == V100_MOD or mod_files == sorted(V100_MOD + ["scripts/scr_kris_
                                  "check_v101.py", "LEEME_V101_CASTIGO_AUN_CON_LAG.txt"]),
     )
     _estado = "vuelo del v100 (el bloqueo siempre cuenta)"
+elif mod_files == sorted([
+    "betterserver-oss/disasterserver/entities/TailsProjectile.c",
+    "betterserver-oss/disasterserver/states/Game.c",
+    "betterserver-oss/include/Packet.h",
+    "check_v98b.py", "check_v98c.py", "check_v98d.py",
+    "check_v100.py", "check_v101.py", "check_v99.py",
+    "objects/obj_tails_projectile/Create_0.gml",
+    "objects/obj_tails_projectile/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_parry/scr_parry.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "worklog.md", "CACHE.md", "LEARNING.md",
+]):
+    _mods_ok = untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"])
+    _estado = "vuelo del v102 (auditoria de escudos)"
 else:
     _mods_ok = False
     _estado = "NO RECONOCIDO"
 chk(f"estado del arbol: {_estado} — ni un archivo de mas, cero .yy/.yyp",
     _mods_ok and not any(f.endswith((".yy", ".yyp")) for f in mod_files),
     f"real mods: {mod_files} untracked: {untracked}")
-chk("nuevos sin trackear: los del v99 o los del v100",
-    untracked == V99_UNTRACKED or "check_v99.py" in untracked,
+chk("nuevos sin trackear: los del v99, los del v100+, el par del v102 o arbol limpio (ya commiteado)",
+    untracked == V99_UNTRACKED or "check_v99.py" in untracked
+    or (mod_files == [] and untracked == [])
+    or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"]),
     f"real: {untracked}")
 chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
 chk("KAF MONITOR INTACTO (como en v98d): ni KindAndFair.c ni el Step_2 del kaf en la lista",
@@ -333,7 +352,7 @@ chk("v98b: el infinito sigue en (238, 15) rotado 90",
 chk("v98c: defaults defensivos del puppet intactos",
     re.search(r"^isJumping = false;$", rd("objects/obj_player_puppet/Create_0.gml"), re.M) is not None)
 chk("v98d: el zap del escudo sigue con atribucion exacta (attackerNid antes de la heuristica)",
-    re.search(r"if\(attackerNid >= 0\)\s*\n\s*_zapNid = attackerNid;\s*\n\s*else if\(instance_exists\(obj_player_puppet\)\)", hurt) is not None)
+    re.search(r"if\(attackerNid >= 0\)\s*\n\s*_zapNid = attackerNid;\s*\n\s*else if\((?:exeSource && )?instance_exists\(obj_player_puppet\)\)", hurt) is not None)
 chk("v98d: la caja sigue cobrando al dueno del laser (botas/exe: nadie)",
     "powner != v->server->game.exe" in rd("betterserver-oss/disasterserver/entities/ItemBoxMap.c")
     and "target->type != ITEMTYPE_BOOTS" in rd("betterserver-oss/disasterserver/entities/ItemBoxMap.c"))

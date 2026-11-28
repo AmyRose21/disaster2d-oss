@@ -8373,3 +8373,61 @@ scr_parry.gml.
 ENTREGA: zip v101 acumulativo (24 modificados + 6 nuevos: check_v101
 + LEEME_V101 + los 4 del v100). Si ya aplico el v100, este zip se
 pone encima igual — es acumulativo.
+
+=====================================================================
+v102 (2026-11-28) — AUDITORIA DE ESCUDOS (2 bugs encontrados+fix)
+=====================================================================
+PEDIDO (duena): «aver que otro bug hay en el juego con los escudos y
+eso xq asi como paso con el escudo electrico no quiero mas
+sorpresas».
+
+AUDITORIA: leidos TODOS los caminos de escudo/bloqueo/dano —
+scr_player_hurt (pipeline entero, 54 llamadas de dano clasificadas
+una por una), scr_parry (1541 lineas), scr_kris_special, puppet
+Step_0 (los 1137), los 4 proyectiles con deflect, el receptor de
+senales de net_state_game, el anti-cheat del server (Game.c v83/v84)
+y los 5 handlers de deflect. Verificados por familia: gates de lag,
+efectos dentro de throttles, atribucion, estados invalidos y trenes
+de multi-hit. El parry/escudo de Kris en si: SANO (v98-v101 intactos).
+
+HALLAZGO 1 — ZAP DEL ESCUDO ELECTRICO SIN GATE (scr_player_hurt):
+la busqueda del atacante corria por CUALQUIER dano > 0 y sin filtro
+de bando. Dos consecuencias: (a) un PELIGRO DEL MAPA (torre oscura,
+humo del YCR, lava, pinchos) rompia el escudo y le endosaba el stun
+al exe mas cercano que estuviera atacando — castigo SIN CULPA a
+cualquier distancia; (b) un ALIADO saltando cerca le robaba el zap al
+exe de verdad (la senal iba al nid del aliado, su cliente la ignora
+por el gate de bando: "el escudo no stunea a nadie").
+FIX: el zap solo sale si el golpe VINO del bando EXE (exeSource o el
+dueno exacto de un proyectil — v92: "SI detecta quien la rompio") y
+la busqueda solo acepta puppets del bando EXE (globalExe ||
+isDemonized). El escudo en si sigue absorbiendo cualquier golpe.
+
+HALLAZGO 2 — EL LASER FANTASMA (obj_tails_projectile): el server
+permite hasta 3 tproj a la vez (los cooldowns son POR JUGADOR desde
+v2.1.3: hay partidas con 2+ Tails) pero el cliente solo aceptaba UNA
+instancia (el guard "instance_exists" del spawn) — el 2.o laser de
+otro Tails era un FANTASMA: invisible en todas las pantallas, sin
+dano (el dano lo aplica la instancia en el cliente de la victima) e
+imposible de parrear. Y el destroy/deflect/tick/HIT no llevaban id:
+con 2+ lasers cada uno de esos paquetes apuntaba a "la primera
+instancia" (el HIT de un laser roto despawneaba al laser VISIBLE del
+otro Tails).
+FIX (patron fwId de la flecha de Fleetway, probado desde v2.15):
+TODOS los paquetes del tproj llevan el u16 del id de la entidad AL
+FINAL (spawn 0 / destroy 2 / deflect 3 / tick 1 por UDP); los pedidos
+viajan como CLIENT_TPROJECTILE_DEFLECT_ID y
+CLIENT_TPROJECTILE_HIT_ID (nuevos, al FINAL del enum en los DOS
+lados); el server valida id+tag antes de despawnear (un paquete
+raro no puede matar anillos ni cajas). Compatibles con clientes y
+servers viejos: el que no tiene id lee -1 (buffer_read_s) y cae al
+comportamiento de siempre.
+
+VERIFICACIONES: gcc -fsyntax-only limpio en Game.c y
+TailsProjectile.c (solo warnings preexistentes del switch de
+game_demonize). check_v102.py + los 6 checks viejos parcheados al
+vuelo v102, todos 0 FAIL. Llaves balanceadas.
+
+ENTREGA: zip v102 con 16 modificados + 2 nuevos (check_v102 +
+LEEME_V102). Server C INCLUIDO: hay que recompilar el server
+(compilar_server.bat o el build de siempre).

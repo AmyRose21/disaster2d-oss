@@ -169,6 +169,25 @@ V100B_UNTRACKED = sorted([
 V101_UNTRACKED = sorted(V100B_UNTRACKED + [
     "check_v101.py", "LEEME_V101_CASTIGO_AUN_CON_LAG.txt",
 ])
+# v102 (auditoria de escudos): el zap gated a la fuente + laser con id
+V102_MOD = sorted([
+    "betterserver-oss/disasterserver/entities/TailsProjectile.c",
+    "betterserver-oss/disasterserver/states/Game.c",
+    "betterserver-oss/include/Packet.h",
+    "check_v98b.py", "check_v98c.py", "check_v98d.py",
+    "check_v100.py", "check_v101.py", "check_v99.py",
+    "objects/obj_tails_projectile/Create_0.gml",
+    "objects/obj_tails_projectile/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_parry/scr_parry.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "worklog.md", "CACHE.md", "LEARNING.md",
+])
+V102_UNTRACKED = sorted([
+    "check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt",
+])
 untracked = [l[2:].strip() for l in lines if l[:2] == "??"]
 if mod_files == []:
     _estado = "arbol limpio: v98b ya commiteado upstream ('ewe')"
@@ -188,6 +207,9 @@ elif mod_files == V99_MOD:
 elif mod_files == V100B_MOD:
     _estado = "vuelo del v100 (el bloqueo siempre cuenta) sobre el HEAD nuevo"
     _untracked_ok = sorted(untracked) in (V100B_UNTRACKED, V101_UNTRACKED)
+elif mod_files == V102_MOD:
+    _estado = "vuelo del v102 (auditoria de escudos) sobre el HEAD nuevo"
+    _untracked_ok = sorted(untracked) == V102_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _untracked_ok = False
@@ -402,9 +424,9 @@ chk("Server.h: ring_off documenta reloj congelado + escape descartado",
 # sufijo en los dos enums, sea la era que sea.
 ph = re.search(r"CLIENT_EXE_DEFEATED,\n\s+SERVER_GAME_RING_OFF\n\}", pkt_h)
 pg = re.search(r"CLIENT_EXE_DEFEATED,\n\s+SERVER_GAME_RING_OFF\n\}", nps)
-pv_h = re.search(r"CLIENT_METALAMY_BULLET_DEFLECT,\n\s+CLIENT_FWBOLT_DEFLECT,\n\s+CLIENT_BLAZE_FIREBALL_DEFLECT\n\}", pkt_h)
-pv_g = re.search(r"CLIENT_METALAMY_BULLET_DEFLECT,\n\s+CLIENT_FWBOLT_DEFLECT,\n\s+CLIENT_BLAZE_FIREBALL_DEFLECT\n\}", nps)
-chk("enums en paridad (RING_OFF ultimo hasta v98d / el trio v99 cierra el enum en los DOS lados)",
+pv_h = re.search(r"CLIENT_METALAMY_BULLET_DEFLECT,\n\s+CLIENT_FWBOLT_DEFLECT,\n\s+CLIENT_BLAZE_FIREBALL_DEFLECT(?:\n\}|,\n\s*/\*[\s\S]*?\*/\n\s+CLIENT_TPROJECTILE_DEFLECT_ID,\n\s+CLIENT_TPROJECTILE_HIT_ID\n\})", pkt_h)
+pv_g = re.search(r"CLIENT_METALAMY_BULLET_DEFLECT,\n\s+CLIENT_FWBOLT_DEFLECT,\n\s+CLIENT_BLAZE_FIREBALL_DEFLECT(?:\n\}|,\n\s*/\*[\s\S]*?\*/\n\s+CLIENT_TPROJECTILE_DEFLECT_ID,\n\s+CLIENT_TPROJECTILE_HIT_ID\n\})", nps)
+chk("enums en paridad (RING_OFF ultimo hasta v98d / el trio v99 / el par v102 del laser cierra el enum en los DOS lados)",
     bool(ph and pg) or bool(pv_h and pv_g))
 
 # ---------------------------------------------------------------------------

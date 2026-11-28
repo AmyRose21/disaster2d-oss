@@ -1570,6 +1570,25 @@ y las pistas nuevas de 20-28s se cortaban).
   Delivered first as "v81" by this session and relabelled: the v81 label
   belongs to the claims delivery.
 ## 11. CHANGELOG DEL CACHE
+- 2026-11-28 (v102 — AUDITORIA DE ESCUDOS): pedido de la duena «aver
+  que otro bug hay en el juego con los escudos y eso... no quiero mas
+  sorpresas». Auditoria completa de todos los caminos de
+  escudo/bloqueo/dano. HALLAZGO 1: el zap del escudo electrico
+  (scr_player_hurt) corria por CUALQUIER dano > 0 y sin filtro de
+  bando — un peligro del MAPA rompia el escudo y stuneaba al exe mas
+  cercano atacando (castigo sin culpa) y un aliado saltando cerca le
+  robaba el zap al exe real. FIX: zap solo si el golpe vino del bando
+  EXE (exeSource || attackerNid) y busqueda filtrada a puppets
+  globalExe||isDemonized. HALLAZGO 2: el laser de Tails era de
+  INSTANCIA UNICA en el cliente (guard del spawn) mientras el server
+  permite 3 (cooldowns por jugador: 2+ Tails) — el 2.o laser era un
+  FANTASMA invisible e imposible de parrear; y destroy/deflect/tick/
+  HIT apuntaban a "la primera instancia". FIX patron fwId: id u16 AL
+  FINAL en todos los paquetes del tproj + CLIENT_TPROJECTILE_DEFLECT_
+  ID / CLIENT_TPROJECTILE_HIT_ID (al final del enum en los dos lados,
+  server valida id+tag); buffer_read_s devuelve -1 sin id (server
+  viejo): fallback al comportamiento de siempre. Server C incluido:
+  RECOMPILAR. gcc -fsyntax-only limpio.
 - 2026-11-28 (v101 — CASTIGO AUN CON LAG): pedido de la duena «el
   bloqueo debe castigar ataques terminados — si el jugador tiene
   demasiado lag termina el ataque antes de que el server se entere y,

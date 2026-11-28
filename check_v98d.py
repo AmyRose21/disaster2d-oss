@@ -141,6 +141,25 @@ V100B_UNTRACKED = sorted([
 V101_UNTRACKED = sorted(V100B_UNTRACKED + [
     "check_v101.py", "LEEME_V101_CASTIGO_AUN_CON_LAG.txt",
 ])
+# v102 (auditoria de escudos): el zap gated a la fuente + laser con id
+V102_MOD = sorted([
+    "betterserver-oss/disasterserver/entities/TailsProjectile.c",
+    "betterserver-oss/disasterserver/states/Game.c",
+    "betterserver-oss/include/Packet.h",
+    "check_v98b.py", "check_v98c.py", "check_v98d.py",
+    "check_v100.py", "check_v101.py", "check_v99.py",
+    "objects/obj_tails_projectile/Create_0.gml",
+    "objects/obj_tails_projectile/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_parry/scr_parry.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "worklog.md", "CACHE.md", "LEARNING.md",
+])
+V102_UNTRACKED = sorted([
+    "check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt",
+])
 # estado del arbol: limpio (commiteado) / vuelo propio / vuelo del v99
 if mod_files == []:
     _estado = "arbol limpio: v98d ya commiteado upstream"
@@ -154,6 +173,9 @@ elif mod_files == V99_MOD:
 elif mod_files == V100B_MOD:
     _estado = "vuelo del v100 (el bloqueo siempre cuenta) sobre el HEAD nuevo"
     _mods_ok = untracked in (V100B_UNTRACKED, V101_UNTRACKED)
+elif mod_files == V102_MOD:
+    _estado = "vuelo del v102 (auditoria de escudos) sobre el HEAD nuevo"
+    _mods_ok = untracked == V102_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _mods_ok = False
@@ -195,8 +217,8 @@ chk("firma: scr_player_hurt gana el 8.o param attackerNid=-1",
     "exeSource=false, attackerNid=-1)" in hurt)
 chk("el comentario del param documenta para que sirve",
     "attackerNid — nid del CAUSANTE exacto" in hurt)
-chk("el zap: rama de atribucion exacta ANTES de la heuristica",
-    re.search(r"if\(attackerNid >= 0\)\s*\n\s*_zapNid = attackerNid;\s*\n\s*else if\(instance_exists\(obj_player_puppet\)\)", hurt) is not None)
+chk("el zap: rama de atribucion exacta ANTES de la heuristica (v102: gate exeSource en el fallback)",
+    re.search(r"if\(attackerNid >= 0\)\s*\n\s*_zapNid = attackerNid;\s*\n\s*else if\((?:exeSource && )?instance_exists\(obj_player_puppet\)\)", hurt) is not None)
 chk("el laser pasa su ownerNid en la llamada (attackerNid)",
     re.search(r"scr_player_hurt\(dmg, -sign\(x - global\.player\.x\) \* 4, 2, snd_hurt, spr_blood1, false, true, ownerNid\);", lstep) is not None)
 chk("la heuristica v92 queda INTACTA como fallback (loop de puppets)",

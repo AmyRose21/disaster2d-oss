@@ -2481,3 +2481,19 @@ first, don't invent packets (rule 7).
   event. The owner's exact override is documented in scr_parry_stun_signal
   (v101) — design rules from older requests are hers to revoke, quote the
   revocation in the code comment.
+- **Audit by bug FAMILY, then sweep every path of that family.** The
+  v102 shield audit found both bugs by classifying every damage caller
+  (exeSource/attackerNid) and every entity lifecycle (id or not):
+  (1) an effect that punishes "the attacker" must be GATED by the
+  source of the hit (exeSource/attackerNid) — a map hazard breaking the
+  electric shield was zapping the nearest attacking EXE (punishment
+  without a culprit), and a side filter must exclude ally puppets from
+  "nearest attacker" searches (a jumping ally would steal the zap and
+  the signal dies at the receiver's side gate); (2) a client that
+  spawns ONE instance of an entity while the server tracks THREE
+  (per-player cooldowns = 2+ Tails) turns every later spawn into a
+  ghost — invisible, harmless, unparryable — and every id-less
+  lifecycle packet (spawn/destroy/deflect/tick) hits "the first
+  instance". The fwId pattern (entity id u16 APPENDED to every packet,
+  buffer_read_s returning -1 as the old-server sentinel) is the proven
+  fix that stays wire-compatible both ways.

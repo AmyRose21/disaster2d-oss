@@ -277,19 +277,40 @@ function net_udpprocess(rbuff)
                         
                         var _xx = buffer_read_s(rbuff, buffer_u16);
                         var _yy = buffer_read_s(rbuff, buffer_u16);
-                        
+                        var _tpid = buffer_read_s(rbuff, buffer_u16); // v102: id de la entidad (-1 = server viejo)
+
                         // If doesnt exist then spawn ig
                         if(!instance_exists(obj_tails_projectile))
                                 break;
-                        
-                        with(obj_tails_projectile)
+
+                        // v102 (AUDITORIA DE ESCUDOS — laser fantasma): se mueve
+                        // SOLO la instancia con ese projId. Antes el with movia a
+                        // la PRIMERA: con 2+ lasers en vuelo (2+ Tails en la
+                        // partida) solo una quedaba sincronizada. Server viejo
+                        // (sin id): el comportamiento de siempre.
+                        if(_tpid > 0)
                         {
-                                if(isBreaking)
-                                        continue;
-                                        
-                                x = _xx;
-                                y = _yy;
-                                break;
+                                with(obj_tails_projectile)
+                                {
+                                        if(isBreaking || projId != _tpid)
+                                                continue;
+
+                                        x = _xx;
+                                        y = _yy;
+                                        break;
+                                }
+                        }
+                        else
+                        {
+                                with(obj_tails_projectile)
+                                {
+                                        if(isBreaking)
+                                                continue;
+
+                                        x = _xx;
+                                        y = _yy;
+                                        break;
+                                }
                         }
                         break;
                 }

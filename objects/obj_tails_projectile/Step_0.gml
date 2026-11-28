@@ -29,7 +29,16 @@ if(place_meeting(x, y, global.player))
                 // =====================================================
                 if(scr_parry_protects_me() != noone)
                 {
+                        // v102 (laser fantasma): con id conocido se pide el flip
+                        // de ESTA instancia — con 2+ lasers en vuelo el pedido
+                        // sin cuerpo volteaba a OTRA en el server (la de otro
+                        // Tails). Sin id (server viejo) el paquete de siempre.
                         var _pk = cpacket_tcp(PacketType.CLIENT_TPROJECTILE_DEFLECT);
+                        if(projId >= 0)
+                        {
+                                _pk = cpacket_tcp(PacketType.CLIENT_TPROJECTILE_DEFLECT_ID);
+                                buffer_write(_pk, buffer_u16, projId);
+                        }
                         send_server_tcp(_pk);
                         return;
                 }

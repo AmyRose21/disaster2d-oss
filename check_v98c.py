@@ -155,6 +155,25 @@ V100B_UNTRACKED = sorted([
 V101_UNTRACKED = sorted(V100B_UNTRACKED + [
     "check_v101.py", "LEEME_V101_CASTIGO_AUN_CON_LAG.txt",
 ])
+# v102 (auditoria de escudos): el zap gated a la fuente + laser con id
+V102_MOD = sorted([
+    "betterserver-oss/disasterserver/entities/TailsProjectile.c",
+    "betterserver-oss/disasterserver/states/Game.c",
+    "betterserver-oss/include/Packet.h",
+    "check_v98b.py", "check_v98c.py", "check_v98d.py",
+    "check_v100.py", "check_v101.py", "check_v99.py",
+    "objects/obj_tails_projectile/Create_0.gml",
+    "objects/obj_tails_projectile/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_parry/scr_parry.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "worklog.md", "CACHE.md", "LEARNING.md",
+])
+V102_UNTRACKED = sorted([
+    "check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt",
+])
 # estado del arbol (lecciones del 'ewe' del v98b): limpio (v98c commiteado
 # upstream) / vuelo propio del v98c / vuelo del v98d (los 5 del v98c + 11
 # del v98d — check_v98c.py va como UNTRACKED, nunca commiteado).
@@ -173,6 +192,9 @@ elif mod_files == V99_MOD:
 elif mod_files == V100B_MOD:
     _estado = "vuelo del v100 (el bloqueo siempre cuenta) sobre el HEAD nuevo"
     _mods_ok = untracked in (V100B_UNTRACKED, V101_UNTRACKED)
+elif mod_files == V102_MOD:
+    _estado = "vuelo del v102 (auditoria de escudos) sobre el HEAD nuevo"
+    _mods_ok = untracked == V102_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _mods_ok = False

@@ -1163,9 +1163,41 @@ bool game_state_handletcp(PeerData* v, Packet* packet)
                 {
                         AssertOrDisconnect(v->server, v->in_game);
 
+                        /* v102: pedido SIN id = cliente v101- (instancia
+                         * unica: el primero ES el suyo). Los clientes v102+
+                         * piden por id (el caso de abajo). */
                         Entity* ents;
                         if (game_find(v->server, &ents, "tproj", 1))
                                 game_despawn(v->server, NULL, ents->id);
+
+                        break;
+                }
+
+                /* v102 (AUDITORIA DE ESCUDOS — laser fantasma): despawn de
+                 * la instancia EXACTA que se rompio. Antes, con 2+ lasers en
+                 * vuelo, el HIT sin cuerpo despawneaba al PRIMERO: mataba al
+                 * laser visible del otro Tails y el roto seguia volando como
+                 * fantasma en el server. Mismo buscador por id+tag que el
+                 * fwbolt (el id crudo no se pasa a game_despawn: un paquete
+                 * raro no puede despawnear anillos ni cajas con esto). */
+                case CLIENT_TPROJECTILE_HIT_ID:
+                {
+                        AssertOrDisconnect(v->server, v->in_game);
+
+                        PacketRead(hpid, packet, packet_read16, uint16_t);
+
+                        for (size_t i = 0; i < v->server->game.entities.capacity; i++)
+                        {
+                                Entity* he = (Entity*)v->server->game.entities.ptr[i];
+                                if (!he)
+                                        continue;
+
+                                if (he->id == hpid && strcmp(he->tag, "tproj") == 0)
+                                {
+                                        game_despawn(v->server, NULL, he->id);
+                                        break;
+                                }
+                        }
 
                         break;
                 }
@@ -1181,6 +1213,10 @@ bool game_state_handletcp(PeerData* v, Packet* packet)
                         AssertOrDisconnect(v->server, v->in_game);
                         AssertOrDisconnect(v->server, v->id != v->server->game.exe);
 
+                        /* v102: pedido SIN id = cliente v101-. Esos
+                         * clientes son de instancia unica (el guard del
+                         * spawn): el flip-por-primero les es EXACTO. Los
+                         * clientes v102+ piden por id (el caso de abajo). */
                         Entity* ents;
                         if (game_find(v->server, &ents, "tproj", 1))
                         {
@@ -1200,8 +1236,65 @@ bool game_state_handletcp(PeerData* v, Packet* packet)
                                         PacketCreate(&pack, SERVER_TPROJECTILE_STATE);
                                         PacketWrite(&pack, packet_write8, 3);
                                         PacketWrite(&pack, packet_write8, tproj->dir);
+                                        /* v102: id AL FINAL — los clientes v102+
+                                         * voltean SU instancia por projId; los
+                                         * viejos leen state+dir y lo ignoran. */
+                                        PacketWrite(&pack, packet_write16, tproj->id);
                                         server_broadcast(v->server, &pack, true);
                                 }
+                        }
+
+                        break;
+                }
+
+                /* v102 (AUDITORIA DE ESCUDOS — laser fantasma): el pedido
+                 * con id de los clientes v102+. Con 2+ lasers en vuelo (2+
+                 * Tails en la partida: los cooldowns son por jugador) el
+                 * flip-por-primero volteaba a OTRO laser y el que toco el
+                 * parry seguia siendo del bando exe. Mismo buscador por id
+                 * que el CLIENT_FWBOLT_DEFLECT de abajo. */
+                case CLIENT_TPROJECTILE_DEFLECT_ID:
+                {
+                        AssertOrDisconnect(v->server, v->in_game);
+                        AssertOrDisconnect(v->server, v->id != v->server->game.exe);
+
+                        PacketRead(tpid, packet, packet_read16, uint16_t);
+
+                        Entity* tent = NULL;
+                        for (size_t i = 0; i < v->server->game.entities.capacity; i++)
+                        {
+                                Entity* te = (Entity*)v->server->game.entities.ptr[i];
+                                if (!te)
+                                        continue;
+
+                                if (te->id == tpid && strcmp(te->tag, "tproj") == 0)
+                                {
+                                        tent = te;
+                                        break;
+                                }
+                        }
+
+                        if (!tent)
+                                break;
+
+                        TProjectile* tproj = (TProjectile*)tent;
+
+                        if (tproj->exe)
+                        {
+                                tproj->exe = 0;
+                                tproj->damage = 3;
+
+                                if (tproj->dir > 0)
+                                        tproj->dir = -1;
+                                else if (tproj->dir < 0)
+                                        tproj->dir = 1;
+
+                                Packet pack;
+                                PacketCreate(&pack, SERVER_TPROJECTILE_STATE);
+                                PacketWrite(&pack, packet_write8, 3);
+                                PacketWrite(&pack, packet_write8, tproj->dir);
+                                PacketWrite(&pack, packet_write16, tproj->id);
+                                server_broadcast(v->server, &pack, true);
                         }
 
                         break;
