@@ -77,8 +77,8 @@ kaf_s2 = rd("objects/obj_kaf_speedboobster/Step_2.gml")
 print("=== 1. ESTADO DEL ARBOL (v104) ===")
 st = run("git status --porcelain")
 lines = [l.strip() for l in st.splitlines() if l.strip()]
-mod_files = sorted([l[2:].strip() for l in lines if l[:2] in (" M", "M ")])
-untracked = sorted([l[2:].strip() for l in lines if l[:2] == "??"])
+mod_files = sorted([l[2:].strip().strip('"') for l in lines if l[:2] in (" M", "M ")])
+untracked = sorted([l[2:].strip().strip('"') for l in lines if l[:2] == "??"])
 V104_MOD = sorted([
     "CACHE.md", "LEARNING.md",
     "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
@@ -96,11 +96,47 @@ V104_UNTRACKED = sorted([
     "objects/obj_camera/Destroy_0.gml",
     "objects/obj_camera/Draw_77.gml",
 ])
+
+# v105 (retrato PROPIO de Kris en el lobby): chars[15] pasa de pedir prestado
+# spr_menu_knux al nuevo spr_menu_kris (PLACEHOLDER 214x205 que la duena
+# reemplaza desde el IDE). El .yyp tocado es el REGISTRO legitimo del sprite
+# nuevo en la lista de recursos (slot alfabetico, 2546 total) — no corrupcion.
+V105_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Sonicexe The Disaster 2D Remake.yyp",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v103.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_camera/obj_camera.yy",
+    "objects/obj_lobby/Create_0.gml",
+    "objects/obj_playerui/Draw_64.gml",
+    "worklog.md",
+])
+V105_UNTRACKED = sorted([
+    "LEEME_V104_FIX_ZOOM_ICONO_BOTAS.txt",
+    "LEEME_V105_RETRATO_KRIS.txt",
+    "check_v104.py",
+    "check_v105.py",
+    "objects/obj_camera/CleanUp_0.gml",
+    "objects/obj_camera/Destroy_0.gml",
+    "objects/obj_camera/Draw_77.gml",
+    "sprites/spr_menu_kris/",
+])
+
 chk("arbol limpio (v104 commiteado) o vuelo del v104 exacto",
-    (mod_files == [] and untracked == []) or (mod_files == V104_MOD and untracked == V104_UNTRACKED),
+    (mod_files == [] and untracked == []) or (mod_files == V104_MOD and untracked == V104_UNTRACKED) or (mod_files == V105_MOD and untracked == V105_UNTRACKED),
     f"real mods: {mod_files} untracked: {untracked}")
-chk("cero .yy/.yyp tocados salvo obj_camera.yy (sus 3 eventos nuevos)",
-    not any(f.endswith((".yy", ".yyp")) and f != "objects/obj_camera/obj_camera.yy" for f in mod_files))
+chk("cero .yy/.yyp tocados salvo obj_camera.yy (v104) y el .yyp (v105: registro del sprite de Kris)",
+    not any(f.endswith((".yy", ".yyp")) and f not in ("objects/obj_camera/obj_camera.yy", "Sonicexe The Disaster 2D Remake.yyp") for f in mod_files))
 chk("KAF INTACTO: ni el monitor ni KindAndFair.c en la lista",
     "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)
 

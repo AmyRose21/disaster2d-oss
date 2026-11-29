@@ -2668,3 +2668,59 @@ first, don't invent packets (rule 7).
   screenshot of a 2x window) makes one-shot measurements unreliable —
   fit landmarks first, then sanity-check that the same scale explains
   TWO independent elements.
+
+## v105 (2026-11-29) — Kris lobby portrait: hand-writing a GM sprite resource
+
+- **Scope discipline pays**: the owner asked for ONE placeholder sprite
+  wired into the lobby "and nothing else". Resist the urge to sweep
+  related systems: the About submenu has NO Kris page (that would be a
+  new feature, not this request), the info plate spr_char_info_kris
+  already existed since v54.2, and the array length never changed.
+  Minimal diff = minimal re-verification surface.
+- **This repo's project format is VIRTUAL-ID based**: `folders/*.yy`
+  and `texturegroups/*` DO NOT exist on disk (1673 tracked .bak files
+  though!). Those paths inside .yy files (`"parent"`,
+  `"textureGroupId"`) are resolved by the .yyp `Folders` /
+  `TextureGroups` arrays. So registering a sprite = the .yy + PNGs +
+  ONE line in the .yyp `resources` array. Nothing else. Adding a
+  folder entry, a texturegroup file, or a resource_order line would be
+  WRONG (resource_order only lists manually-reordered IDE resources —
+  spr_menu_knux isn't there either).
+- **GM 2022+ sprite on disk (v2 resource format)**:
+  `sprites/<name>/<name>.yy` + frame png `<frameGuid>.png` at the
+  sprite root + `layers/<frameGuid>/<layerGuid>.png` — and the TWO
+  pngs are byte-identical (GM duplicates the frame composite and the
+  layer source). A 1-layer, 1-frame sprite needs exactly 3 fresh
+  GUIDs: frame name (appears 3x in the .yy: frames[0].%Name,
+  frames[0].name, keyframe Id.name), layer name (2x: %Name, name),
+  keyframe id (1x). Template choice matters: clone a PROVEN
+  single-frame sibling (spr_menu_sallycanon) key-for-key, never derive
+  from a 17-frame one, so the sequence/track/keyframe skeleton is
+  guaranteed correct for this exact runner.
+- **Project byte conventions matter**: every .yy/.yyp in this repo
+  ends with the final `}` and NO trailing newline — a hand-written
+  file ending `}\n` is one byte off convention (GM does not care,
+  but byte-parity is the goal); verify with the last 3 bytes
+  (`b',\n}'` for compact-format files).
+- **Portrait conventions of this game**: every lobby portrait is
+  bottom-anchored (yorigin == height, xorigin ≈ center), custom origin
+  mode 9, folder `Gifs`, texture group `Menus`, playbackSpeed 10,
+  drawn at (132,230) with a free-running frame index that WRAPS modulo
+  frame count — so a 1-frame placeholder is fully legal (no animation
+  assumptions in the draw code).
+- **Placeholder sizing rule**: match the sprite the slot currently
+  borrows (214x205 = spr_menu_knux) so the switch is pixel-neutral;
+  the owner then replaces the art from the IDE, which rewrites
+  width/height/bbox metadata on save (any size works for their art).
+- **.yyp edits are one-line surgical inserts**: resource entries are
+  alphabetically ordered compact JSON with trailing commas
+  (`{"id":{"name":"...","path":"...",},},`); strict JSON parsers choke
+  on the file — strip `,}`/`,]` before json.loads in every verifier.
+  Verify with `git diff --numstat` == "1\t0" so nothing else moved.
+- **Tree-guard maintenance pattern (every version)**: checks
+  v98d/v99/v100/v101/v102/v104 pin the exact working-tree state
+  ("flight state") so a stray edit screams FAIL. Each new version
+  must append its own state list (V105_MOD/V105_UNTRACKED) to those
+  guards — including the .yyp exception in their "no .yy/.yyp touched"
+  checks — or the whole suite goes red the moment you touch the
+  project file. This is now an explicit step of every delivery.

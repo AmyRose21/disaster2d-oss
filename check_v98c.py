@@ -57,8 +57,8 @@ def run(cmd):
 print("=== 1. ARCHIVOS TOCADOS (v98c sobre 'ewe': 1 de juego + 2 checks + 3 docs) ===")
 st = run("git status --porcelain")
 lines = [l.strip() for l in st.splitlines() if l.strip()]
-mod_files = sorted([l[2:].strip() for l in lines if l[:2] in (" M", "M ")])
-untracked = sorted([l[2:].strip() for l in lines if l[:2] == "??"])
+mod_files = sorted([l[2:].strip().strip('"') for l in lines if l[:2] in (" M", "M ")])
+untracked = sorted([l[2:].strip().strip('"') for l in lines if l[:2] == "??"])
 V98C_MOD = sorted([
     "objects/obj_player_puppet/Create_0.gml",
     "check_v98b.py",
@@ -262,6 +262,44 @@ V104_UNTRACKED = sorted([
     "objects/obj_camera/Draw_77.gml",
 ])
 
+# v105 (retrato PROPIO de Kris en el lobby): chars[15] pasa de pedir prestado
+# spr_menu_knux al nuevo spr_menu_kris (PLACEHOLDER 214x205 que la duena
+# reemplaza desde el IDE). El .yyp tocado es el REGISTRO legitimo del sprite
+# nuevo en la lista de recursos (slot alfabetico, 2546 total) — no corrupcion.
+# OJO git: el .yyp se reporta ENTRE COMILLAS (nombre con espacios) y la
+# carpeta del sprite nueva como UN solo entry colapsado de directorio.
+V105_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Sonicexe The Disaster 2D Remake.yyp",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v103.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_camera/obj_camera.yy",
+    "objects/obj_lobby/Create_0.gml",
+    "objects/obj_playerui/Draw_64.gml",
+    "worklog.md",
+])
+V105_UNTRACKED = sorted([
+    "LEEME_V104_FIX_ZOOM_ICONO_BOTAS.txt",
+    "LEEME_V105_RETRATO_KRIS.txt",
+    "check_v104.py",
+    "check_v105.py",
+    "objects/obj_camera/CleanUp_0.gml",
+    "objects/obj_camera/Destroy_0.gml",
+    "objects/obj_camera/Draw_77.gml",
+    "sprites/spr_menu_kris/",
+])
+
+
 # estado del arbol (lecciones del 'ewe' del v98b): limpio (v98c commiteado
 # upstream) / vuelo propio del v98c / vuelo del v98d (los 5 del v98c + 11
 # del v98d — check_v98c.py va como UNTRACKED, nunca commiteado).
@@ -289,11 +327,14 @@ elif mod_files == V103_MOD:
 elif mod_files == V104_MOD:
     _estado = "vuelo del v104 (fix zoom v103 + icono exe + botas por proyectil)"
     _mods_ok = untracked == V104_UNTRACKED
+elif mod_files == V105_MOD:
+    _estado = "vuelo del v105 (retrato placeholder de Kris en el lobby)"
+    _mods_ok = untracked == V105_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _mods_ok = False
 chk(f"estado del arbol: {_estado} — ni un archivo de mas",
-    _mods_ok and all(f in V104_MOD or not f.endswith((".yy", ".yyp")) for f in mod_files),
+    _mods_ok and all(f in V104_MOD or f in V105_MOD or not f.endswith((".yy", ".yyp")) for f in mod_files),
     f"real mods: {mod_files} untracked: {untracked}")
 
 pupcr = rd("objects/obj_player_puppet/Create_0.gml")

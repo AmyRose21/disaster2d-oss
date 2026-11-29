@@ -2090,6 +2090,7 @@
     {"id":{"name":"spr_menu_icon","path":"sprites/spr_menu_icon/spr_menu_icon.yy",},},
     {"id":{"name":"spr_menu_jinna","path":"sprites/spr_menu_jinna/spr_menu_jinna.yy",},},
     {"id":{"name":"spr_menu_knux","path":"sprites/spr_menu_knux/spr_menu_knux.yy",},},
+    {"id":{"name":"spr_menu_kris","path":"sprites/spr_menu_kris/spr_menu_kris.yy",},},
     {"id":{"name":"spr_menu_links","path":"sprites/spr_menu_links/spr_menu_links.yy",},},
     {"id":{"name":"spr_menu_links2","path":"sprites/spr_menu_links2/spr_menu_links2.yy",},},
     {"id":{"name":"spr_menu_lobbyicon","path":"sprites/spr_menu_lobbyicon/spr_menu_lobbyicon.yy",},},

@@ -8613,3 +8613,54 @@ obj_camera.yy + obj_playerui/Draw_64 + ItemBoxMap.c + 8 checks
 parcheados + 3 de memoria) + 5 nuevos (Draw_77 + Destroy + CleanUp +
 check_v104 + LEEME_V104). SERVER INCLUIDO: recompilar. SERVER INCLUIDO: hay
 que recompilar (compilar_server.bat o el build de siempre).
+
+## 2026-11-29 — v105: retrato PROPIO de Kris en el lobby (spr_menu_kris placeholder)
+
+Pedido de la duena (minimalista, tal cual): «Nesesito que crees una
+spr_menu_ para kris que sea un place holder ya que yo le pondre la
+imagen que le falta solo crea eso nada mas y conectalo ok? es todo
+no hace falta hacer muchas cosas..»
+
+Hecho EXACTO y nada mas (3 piezas):
+
+1) sprites/spr_menu_kris/ NUEVO: .yy (1 frame, 1 capa, 214x205 RGBA,
+   origen custom 107/205 = abajo-centro como TODOS los retratos,
+   grupo Menus, carpeta Gifs) + 2 PNG identicos (frame composite +
+   layers/<frame>/<layer>.png): cuadros magenta/negro + marco blanco
+   + rotulo "KRIS" — placeholder bien visible para que ella pise el
+   frame 0 desde el IDE. Plantilla byte a byte: spr_menu_sallycanon
+   (el retrato estatico PROBADO de este mismo juego/runner). 214x205
+   = el tamaño EXACTO del spr_menu_knux que prestaba el slot: el menu
+   no se mueve un pixel.
+
+2) "Sonicexe The Disaster 2D Remake.yyp": UNA linea nueva en la lista
+   de recursos, slot alfabetico (entre spr_menu_knux y spr_menu_links).
+   2545 -> 2546. git diff 1+/0-. Nada mas: ni carpetas, ni
+   resource_order, ni texturegroups (en este repo TODO eso es VIRTUAL:
+   no existen en disco, los resuelve el .yyp).
+
+3) objects/obj_lobby/Create_0.gml: chars[15] (Kris) deja de pedir
+   prestado spr_menu_knux y apunta a spr_menu_kris. El array NO cambia
+   de largo (22 = 16 supervivientes + 6 killers), knux sigue en chars[1] y con su pagina About, la
+   placa spr_char_info_kris ya era suya (v54.2). El draw del lobby
+   (132,230) anima con wrap modulo: 1 frame es 100% legal.
+
+Server: NI UNA LINEA (100% cliente, no hay que recompilar).
+
+Verificacion (regla 6): check_v105.py NUEVO 59 OK / 0 FAIL (arbol
+exacto del vuelo v105, .yy clave-por-clave vs plantilla, GUIDs
+unicos en TODO el proyecto, PNGs 214x205 RGBA identicos, .yyp parsea
+con 2546 recursos + diff 1+/0- + linea identica a sus vecinas,
+chars[] 22 slots (16+6) con slot 1=knux y slot 15=kris, v104 intacto, suite
+vieja re-ejecutada). Guardas de arbol de v98b/v98c/v98d/v99/v100/v101/v102/
+v104 (las 8) parcheadas al vuelo con el estado v105 + comillas de git
+por el nombre con espacios del .yyp + entry de directorio colapsado
+por la carpeta nueva del sprite (mismo patron de siempre).
+
+Suite completa: v98b 56/0, v98c 18/0, v98d 43/0, v99 64/0, v100 34/0,
+v101 28/0, v102 51/0, v103 154/0, v104 67/0, v105 59/0.
+
+ENTREGA: zip v105 con 13 modificados (.yyp + obj_lobby/Create_0.gml +
+8 checks parcheados al vuelo + 3 de memoria) + 5 nuevos (los 3
+archivos del sprite + check_v105 + LEEME_V105). Requiere el v104 ya
+aplicado (no repite sus archivos; si falta, pedir combinado).

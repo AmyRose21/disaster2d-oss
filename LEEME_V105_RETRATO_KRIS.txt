@@ -1,0 +1,104 @@
+=====================================================================
+v105 — KRIS: SU PROPIO RETRATO DEL LOBBY (spr_menu_kris PLACEHOLDER)
+=====================================================================
+
+PEDIDO (duena, texto tal cual):
+«Nesesito que crees una spr_menu_ para kris que sea un place holder
+ya que yo le pondre la imagen que le falta solo crea eso nada mas
+y conectalo ok? es todo no hace falta hacer muchas cosas..»
+
+Exactamente eso y NADA mas: ni balance, ni server, ni mecanicas.
+
+=====================================================================
+QUE SE HIZO (3 piezas, cero mas)
+=====================================================================
+
+1) EL SPRITE NUEVO: sprites/spr_menu_kris/
+   - spr_menu_kris.yy — formato retrato ESTATICO probado de este
+     mismo juego (plantilla exacta del spr_menu_sallycanon: 1 frame,
+     1 capa "default", grupo de texturas Menus, carpeta Gifs).
+   - 2 PNG identicos (el frame + su capa, como GM los guarda):
+     214x205 RGBA, cuadros magenta/negro con marco blanco y el
+     rótulo "KRIS" — un PLACEHOLDER bien visible para que sepas
+     exactamente donde cae tu imagen final.
+   - POR QUE 214x205: es el tamaño EXACTO del spr_menu_knux que
+     prestaba el slot → el retrato cae en el MISMO lugar y al mismo
+     tamaño que hasta hoy. Cero movimiento del menu.
+   - Origen (107, 205) = abajo-centro, la convencion de TODOS los
+     retratos del lobby (Tails 137/170, Amy 120/184, Jinna 153/210).
+     Tu imagen queda anclada por abajo igual que la de todos.
+
+2) EL REGISTRO: "Sonicexe The Disaster 2D Remake.yyp"
+   - UNA linea nueva en la lista de recursos, en su slot alfabetico
+     (entre spr_menu_knux y spr_menu_links). 2545 → 2546 recursos.
+   - Nada mas: sin carpetas nuevas (va a Gifs, que ya existia), sin
+     resource_order (ese archivo solo lista lo reordenado a mano),
+     sin tocar los otros 2544 recursos.
+
+3) LA CONEXION: objects/obj_lobby/Create_0.gml
+   - chars[15] (Kris) pasaba spr_menu_knux prestado → ahora
+     spr_menu_kris PROPIO.
+   - El array NO cambia de largo (22 entradas iguales), nadie mas
+     se mueve: Knuckles sigue en chars[1] y con su propia pagina
+     del submenu About. La placa de info de Kris (spr_char_info_
+     kris) ya era suya desde v54.2 y ni se toca.
+
+=====================================================================
+COMO LE PONES TU IMAGEN (lo unico que queda de tu lado)
+=====================================================================
+
+  1. Abre el proyecto y anda a Sprites → Main Menu → Gifs →
+     spr_menu_kris.
+  2. Frame 0 → importá tu imagen encima (menu del frame, "Import
+     image(s)"). El IDE actualiza solo el .yy (tamaño/origen/bbox).
+  3. Si tu imagen no es 214x205 no pasa nada: ajusta el ORIGEN al
+     punto de anclaje que quieras (regla de la casa: abajo-centro)
+     y listo.
+
+Mientras tanto el juego corre 100% con el placeholder: es un sprite
+valido y registrado como cualquier otro.
+
+=====================================================================
+VERIFICACION (regla 6)
+=====================================================================
+
+ - check_v105.py (nuevo): 59 OK / 0 FAIL — arbol exacto (vuelo
+   v105 limpio), .yy del sprite clave-por-clave igual al retrato
+   estatico probado del juego, GUIDs unicos en TODO el proyecto,
+   PNGs 214x205 RGBA identicos (frame+capa), .yyp parsea con 2546
+   recursos y su git diff es 1 linea insertada / 0 borradas,
+   chars[] con sus 22 entradas (slot 1 = knux, slot 15 = kris),
+   knux intacto en About, placa de Kris intacta, fix v104 intacto
+   (zoom + icono + botas), y la suite vieja re-ejecutada.
+ - Suite completa: v98b 56/0, v98c 18/0, v98d 43/0, v99 64/0,
+   v100 34/0, v101 28/0, v102 51/0, v103 154/0, v104 67/0,
+   v105 59/0. (v97/v98/v98_pass2 siguen con su drift preexistente
+   del HEAD, documentado desde el v103 — no se tocan.)
+
+=====================================================================
+ARCHIVOS DEL ZIP (solo lo tocado, regla 2)
+=====================================================================
+
+NUEVOS (5):
+  sprites/spr_menu_kris/spr_menu_kris.yy
+  sprites/spr_menu_kris/10f9e55c-a00b-4e9d-aac0-2d4bed5dc055.png
+  sprites/spr_menu_kris/layers/10f9e55c-a00b-4e9d-aac0-2d4bed5dc055
+    /fd44d685-0dfe-40a7-8bc1-07918a46df7a.png
+  LEEME_V105_RETRATO_KRIS.txt
+  check_v105.py
+
+MODIFICADOS (13):
+  Sonicexe The Disaster 2D Remake.yyp (la linea del registro)
+  objects/obj_lobby/Create_0.gml (chars[15] → spr_menu_kris)
+  check_v98b / v98c / v98d / v99 / v100 / v101 / v102 / v104 (8, parche al vuelo:
+   sus guardas de arbol aprenden el estado v105)
+  CACHE.md / LEARNING.md / worklog.md (memoria, van SIEMPRE)
+
+OJO: este zip NO repite los archivos del v104 (obj_camera, obj_playerui,
+ItemBoxMap.c, sus checks viejos ya parcheados): los da por APLICADOS.
+Si te salteaste el v104, aplicá primero ese zip y despues este — o
+pedimelo combinado.
+
+COMO INSTALAR: copia las carpetas del zip sobre tu proyecto
+(sprites/, objects/ y el .yyp a la raiz). Nada de recompilar el
+server (el server ni se entera: el retrato es 100% cliente).

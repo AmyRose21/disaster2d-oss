@@ -97,6 +97,29 @@
 - obj_menu + obj_menu_* (characters, skins, taunt, money, votekick,
   waiting, join, pet, secret...), obj_lobby_* (fire, blood, prolet, white,
   waiting, votekick, icon), obj_unlockables, obj_achivements.
+- LOBBY PORTRAITS (obj_lobby/Create_0.gml `chars[]`, 22 slots = 16
+  survivors + 6 killers, drawn animated at (132,230) by obj_lobby/
+  Draw_0.gml:146; frame wrap modulo sprite frames — 1-frame portraits
+  are 100% legal): all sprites live in folder `Gifs` (folders/Sprites/
+  Main Menu/Gifs.yy — VIRTUAL: folder .yy files do NOT exist on disk in
+  this repo, the .yyp `Folders` array is the only authority), texture
+  group `Menus`, origin = custom (x≈center, y=height = bottom-anchored).
+  v105: `spr_menu_kris` (NEW, 1 frame 214x205, same size as knux, magenta
+  PLACEHOLDER png that the owner replaces from the IDE) now occupies
+  chars[15]; before that Kris borrowed spr_menu_knux since v5. Info
+  plates are a SEPARATE system (spr_char_info_* drawn at (1,227)).
+- ADDING A NEW SPRITE BY HAND (the v105 recipe, template = any 1-frame
+  portrait e.g. spr_menu_sallycanon): folder sprites/<name>/ with the
+  .yy + frame png `<frameGuid>.png` + `layers/<frameGuid>/<layerGuid>.png`
+  (SAME png bytes twice — GM stores it duplicated), 3 fresh UUIDs (frame
+  name, layer name, keyframe id), then ONE line in the .yyp `resources`
+  array at the ALPHABETICAL slot, compact style
+  `{"id":{"name":"<n>","path":"sprites/<n>/<n>.yy",},},`. Do NOT add:
+  resource_order (only lists manually-reordered IDE resources), texture
+  group files (texturegroups/* do not exist on disk either — .yyp
+  TextureGroups array is the authority), folder .yy (parent path is a
+  virtual id), .bak files (GM generates them on save; repo tracks them
+  for OLD sprites only).
 ### 3.4 Mapas (rooms) y sus gimmicks (objetos por prefijo)
 - room_greenhill (ghz_*), room_angelisland (aiz_*: zipline/bush/palm),
   room_ravinemist (ravinemist_* + obj_ravintmist_shard),
@@ -1623,6 +1646,37 @@ y las pistas nuevas de 20-28s se cortaban).
   Delivered first as "v81" by this session and relabelled: the v81 label
   belongs to the claims delivery.
 ## 11. CHANGELOG DEL CACHE
+- 2026-11-29 (v105 — KRIS: RETRATO PROPIO DEL LOBBY): pedido minimalista
+  de la duena: «crea una spr_menu_ para kris que sea un place holder ya
+  que yo le pondre la imagen que le falta solo crea eso nada mas y
+  conectalo». Hecho EXACTO y nada mas. NEW sprites/spr_menu_kris/
+  (1-frame 214x205 RGBA placeholder magenta/negro "KRIS", origin custom
+  107/205 bottom-centre, texture group Menus, parent Gifs; template
+  byte-pattern = spr_menu_sallycanon, the proven 1-frame portrait of
+  this same game/runner). .yyp: ONE line added at the alphabetical slot
+  (after spr_menu_knux), 2545 -> 2546 resources, git diff 1+/0-.
+  obj_lobby/Create_0.gml: chars[15] Kris stops borrowing spr_menu_knux
+  and uses spr_menu_kris (array still 21 entries; knux keeps chars[1]
+  and its own About page; spr_char_info_kris plate was already his).
+  Zero server impact, zero mechanics, zero balance. The owner
+  replaces the art from the IDE (import over frame 0; any size is
+  fine, GM rewrites the .yy metadata on save).
+  LESSON (rule: learn the local format before hand-writing resources):
+  this repo has NO folders/*.yy and NO texturegroups/* on disk — those
+  paths are VIRTUAL ids resolved by the .yyp `Folders`/`TextureGroups`
+  arrays; sprite image data lives TWICE (frame png at sprite root +
+  layers/<frameGuid>/<layerGuid>.png, byte-identical); .yyp resource
+  entries are alphabetically ordered compact JSON with trailing
+  commas (strict parsers choke — strip `,}`/`,]` first).
+  check_v105.py NEW (59 OK / 0 FAIL): tree state, .yy key-by-key parity
+  with the proven template, project-wide GUID uniqueness, PNG
+  214x205 RGBA + visible placeholder, .yyp parse + 2546 + 1+/0- diff
+  + neighbour-identical line format, chars[] 22 slots (1=knux,15=kris),
+  v104 fixes intact, v98b..v104 suite re-run 0 FAIL. Tree guards of
+  v98b/v98c/v98d/v99/v100/v101/v102/v104 (all 8) patched on the fly to
+  accept the v105 flight state; parsers now strip git's C-quoting
+  (the .yyp has spaces in its name) and the new sprite folder is ONE
+  collapsed untracked dir entry (same pattern as every version).
 - 2026-11-29 (v104 — FIX ZOOM GROW/SHRINK + FIX ICONO DEL EXE + FIX
   BOTAS POR PROYECTIL): 3 bugs reportados por la duena con capturas.
   (1) ZOOM DESCOLOCADO: el v103 dejaba la vista != puerto vivos y el

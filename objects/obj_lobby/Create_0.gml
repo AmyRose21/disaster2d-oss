@@ -29,9 +29,11 @@ chars =
         spr_menu_blaze, // 12: Blaze
         spr_menu_amy_fw, // 13: Fleetway Amy (v2.14)
         spr_menu_rouge, // 14: Rouge (v4.4)
-        spr_menu_knux, // 15: Kris (v5) — retrato PLACEHOLDER de Knuckles
-                       // (pedido de la duena; mismo criterio que Rouge
-                       // reusando la fila de Knuckles en el HUD)
+        spr_menu_kris, // 15: Kris (v5; v105) — retrato PROPIO spr_menu_kris
+                       // (PLACEHOLDER de 214x205, mismo tamaño que el
+                       // Knuckles que prestaba el slot: el menu no se
+                       // mueve un pixel; la duena le pone su imagen
+                       // final desde el IDE importando sobre el frame 0)
         // killers (offset CHARACTER_KRIS = 16)
         spr_menu_exe,
         spr_menu_chaos,

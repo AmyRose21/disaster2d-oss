@@ -53,8 +53,8 @@ def run(cmd):
 print("=== 1. ARCHIVOS TOCADOS (v99: 17 propios + v98d 11 + v98c 5 = 29 + 6 nuevos) ===")
 st = run("git status --porcelain")
 lines = [l.strip() for l in st.splitlines() if l.strip()]
-mod_files = sorted([l[2:].strip() for l in lines if l[:2] in (" M", "M ")])
-untracked = sorted([l[2:].strip() for l in lines if l[:2] == "??"])
+mod_files = sorted([l[2:].strip().strip('"') for l in lines if l[:2] in (" M", "M ")])
+untracked = sorted([l[2:].strip().strip('"') for l in lines if l[:2] == "??"])
 
 # v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)
 V103_MOD = sorted([
@@ -143,6 +143,42 @@ V104_UNTRACKED = sorted([
     "objects/obj_camera/Destroy_0.gml",
     "objects/obj_camera/Draw_77.gml",
 ])
+
+# v105 (retrato PROPIO de Kris en el lobby): chars[15] pasa de pedir prestado
+# spr_menu_knux al nuevo spr_menu_kris (PLACEHOLDER 214x205 que la duena
+# reemplaza desde el IDE). El .yyp tocado es el REGISTRO legitimo del sprite
+# nuevo en la lista de recursos (slot alfabetico, 2546 total) — no corrupcion.
+V105_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Sonicexe The Disaster 2D Remake.yyp",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v103.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_camera/obj_camera.yy",
+    "objects/obj_lobby/Create_0.gml",
+    "objects/obj_playerui/Draw_64.gml",
+    "worklog.md",
+])
+V105_UNTRACKED = sorted([
+    "LEEME_V104_FIX_ZOOM_ICONO_BOTAS.txt",
+    "LEEME_V105_RETRATO_KRIS.txt",
+    "check_v104.py",
+    "check_v105.py",
+    "objects/obj_camera/CleanUp_0.gml",
+    "objects/obj_camera/Destroy_0.gml",
+    "objects/obj_camera/Draw_77.gml",
+    "sprites/spr_menu_kris/",
+])
+
 
 V99_MOD = sorted([
     # 17 del v99
@@ -247,21 +283,25 @@ elif mod_files == V103_MOD:
 elif mod_files == V104_MOD:
     _mods_ok = untracked == V104_UNTRACKED
     _estado = "vuelo del v104 (fix zoom v103 + icono exe + botas por proyectil)"
+elif mod_files == V105_MOD:
+    _mods_ok = untracked == V105_UNTRACKED
+    _estado = "vuelo del v105 (retrato placeholder de Kris en el lobby)"
 else:
     _mods_ok = False
     _estado = "NO RECONOCIDO"
 chk(f"estado del arbol: {_estado} — ni un archivo de mas",
-    _mods_ok and all(f in V104_MOD or not f.endswith((".yy", ".yyp")) for f in mod_files),
+    _mods_ok and all(f in V104_MOD or f in V105_MOD or not f.endswith((".yy", ".yyp")) for f in mod_files),
     f"real mods: {mod_files} untracked: {untracked}")
 chk("nuevos sin trackear: los del v99, los del v100+, el par del v102 o arbol limpio (ya commiteado)",
     untracked == V99_UNTRACKED or "check_v99.py" in untracked
     or (mod_files == [] and untracked == [])
     or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"])
     or untracked == V103_UNTRACKED or "check_v103.py" in untracked
-    or untracked == V104_UNTRACKED or "check_v104.py" in untracked,
+    or untracked == V104_UNTRACKED or "check_v104.py" in untracked
+    or untracked == V105_UNTRACKED or "check_v105.py" in untracked,
     f"real: {untracked}")
-chk("cero .yy/.yyp tocados (v104: solo obj_camera.yy con sus 3 eventos nuevos)",
-    not any(f.endswith((".yy", ".yyp")) and f != "objects/obj_camera/obj_camera.yy" for f in mod_files))
+chk("cero .yy/.yyp tocados (v104: obj_camera.yy; v105: registro del sprite nuevo en el .yyp)",
+    not any(f.endswith((".yy", ".yyp")) and f not in ("objects/obj_camera/obj_camera.yy", "Sonicexe The Disaster 2D Remake.yyp") for f in mod_files))
 chk("KAF MONITOR INTACTO (como en v98d): ni KindAndFair.c ni el Step_2 del kaf en la lista",
     "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)  # v103: el speedbooster SOLO cambia su centro de AUDIO (zoom de camara)
 
