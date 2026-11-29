@@ -439,13 +439,18 @@ bool itemboxmap_tcpmsg(PeerData* v, Packet* packet)
                                    (viaja en el paquete), no el cliente que
                                    reporta (el Step de la caja corre en TODOS los
                                    clientes: el primero en llegar aqui es puro
-                                   azar). EXCEPCIONES (regla de la duena): BOTAS
-                                   (ITEMTYPE_BOOTS) -> NADIE — "tener la speed
-                                   activa sin querer seria una pendejada" (solo la
-                                   cobra quien la rompe a proposito); dueno 0 o
-                                   dueno=Exe -> nadie (misma superficie v74: el
-                                   Exe jamas cobra, aunque un cliente trucado
-                                   invente el campo). */
+                                   azar). v104 (duena): LA EXCEPCION DE LAS
+                                   BOTAS SE RETIRA — "cuando el proyectil
+                                   destruye las botas de velocidad no se las
+                                   da al jugador": ahora el dueno del laser
+                                   cobra TAMBIEN las botas (Power Sneakers
+                                   clasico: tope +3/accel x1.5 con control
+                                   total — NO la carrera forzada del Kaf, esa
+                                   es otro objeto/otro paquete). Quedan las
+                                   excepciones de SIEMPRE: dueno 0 o dueno=Exe
+                                   -> nadie (misma superficie v74: el Exe jamas
+                                   cobra, aunque un cliente trucado invente el
+                                   campo). */
                                 if (proj)
                                 {
                                         reward = 0;
@@ -459,8 +464,7 @@ bool itemboxmap_tcpmsg(PeerData* v, Packet* packet)
                                                         reward = powner;
                                         }
                                         else if (powner != 0
-                                            && powner != v->server->game.exe
-                                            && target->type != ITEMTYPE_BOOTS)
+                                            && powner != v->server->game.exe)
                                                 reward = powner;
                                 }
                                 RAssert(itembox_activate(v->server, target, reward));

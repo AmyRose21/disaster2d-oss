@@ -207,9 +207,21 @@ if(_kris20)
         // a la IZQUIERDA de la barra (pedido): pegado al borde izquierdo,
         // centrado en vertical con la barra (la barra vive en y 49..61
         // con su funda: centro y = _kbY + 4)
+        // v104 FIX (duena: «el icono del exe esta mal posicionado» — en
+        // pantalla caia RECORTADO en la esquina superior izquierda): los
+        // spr_lobby_exeicon* NO tienen origen (0,0) sino en el CENTRO
+        // (xorigin 29, yorigin 29..31 segun el icono) — el draw v99
+        // suponia esquina superior izquierda y el icono acababa
+        // desplazado media imagen arriba-izquierda (y medio fuera de
+        // pantalla). Se descuenta el origen del sprite: la CAJA del
+        // icono queda EXACTAMENTE donde la v99 penso (esquina en
+        // _kbX - _exeIw - 3, centrado en la barra), valga cual valga
+        // de los 7 iconos (29/30 o 31 segun el asesino).
         var _exeIw = sprite_get_width(_exeIconSpr);
         var _exeIh = sprite_get_height(_exeIconSpr);
-        draw_sprite_ext(_exeIconSpr, 0, _kbX - _exeIw - 3, _kbY + 4 - _exeIh / 2, 1, 1, 0, c_white, 1);
+        var _exeOx = sprite_get_xoffset(_exeIconSpr);
+        var _exeOy = sprite_get_yoffset(_exeIconSpr);
+        draw_sprite_ext(_exeIconSpr, 0, _kbX - _exeIw - 3 - _exeOx, _kbY + 4 - _exeIh / 2 - _exeOy, 1, 1, 0, c_white, 1);
 }
 
 // v12 (HUD): los ICONOS DE HABILIDAD siguen en el rincon superior

@@ -106,6 +106,33 @@ V103_MOD = sorted([
 V103_UNTRACKED = sorted([
     "check_v103.py", "LEEME_V103_SHRINK_Y_GROW.txt",
 ])
+# v104 (fix zoom grow/shrink + icono del exe + botas por proyectil): el
+# unico .yy tocado es el de obj_camera (3 eventos NUEVOS: Draw_77 Post-Draw,
+# Destroy, CleanUp) — registro legitimo, no corrupcion.
+V104_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v103.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_camera/obj_camera.yy",
+    "objects/obj_playerui/Draw_64.gml",
+    "worklog.md",
+])
+V104_UNTRACKED = sorted([
+    "LEEME_V104_FIX_ZOOM_ICONO_BOTAS.txt", "check_v104.py",
+    "objects/obj_camera/CleanUp_0.gml",
+    "objects/obj_camera/Destroy_0.gml",
+    "objects/obj_camera/Draw_77.gml",
+])
 
 
 # ---------------------------------------------------------------------------
@@ -163,12 +190,13 @@ chk("modificados = 24 (1 nuevo del v100 + 17 de juego del v99 + 3 docs + 3 check
         "scripts/scr_parry/scr_parry.gml",
         "scripts/scr_player_hurt/scr_player_hurt.gml",
         "worklog.md", "CACHE.md", "LEARNING.md",
-    ]) or mod_files == V103_MOD, f"real: {mod_files}")
+    ]) or mod_files == V103_MOD or mod_files == V104_MOD, f"real: {mod_files}")
 chk("nuevos sin trackear: los del v99/v100 (4), vuelo v101 (6), par del v102 o arbol limpio (ya commiteado)",
     untracked in (V100_UNTRACKED, V101_UNTRACKED) or (mod_files == [] and untracked == [])
     or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"])
-    or untracked == V103_UNTRACKED, f"real: {untracked}")
-chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
+    or untracked == V103_UNTRACKED or untracked == V104_UNTRACKED, f"real: {untracked}")
+chk("cero .yy/.yyp tocados (v104: solo obj_camera.yy con sus 3 eventos nuevos)",
+    not any(f.endswith((".yy", ".yyp")) and f != "objects/obj_camera/obj_camera.yy" for f in mod_files))
 chk("KAF INTACTO: ni el monitor ni KindAndFair.c en la lista",
     "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)  # v103: el speedbooster SOLO cambia su centro de AUDIO (zoom de camara)
 chk("tweak de la duena INTACTO: KRIS_LV_XP_NORMAL sigue en 3",

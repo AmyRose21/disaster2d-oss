@@ -39,6 +39,13 @@ view_visible[0] = true;
 vw = 480;
 vh = 270;
 zoomCur = 1;
+// v104 (FIX DEL ZOOM v103): banderas de la presentacion manual de la
+// superficie (Draw_77) y del ultimo write del trio vista/puerto/
+// superficie. REPOSO = cero writes por frame: el susto de la darktower
+// vuelve a ser el dueno del tamaño de la vista, como en el original
+// (el v103 lo machacaba cada frame y su flicker de 480±60 murio).
+zoomPresentOwned = false;
+zoomWasZooming = false;
 
 x = floor(global.player.x) - 240;
 y = floor(global.player.y) - 135;

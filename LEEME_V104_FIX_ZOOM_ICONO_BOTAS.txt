@@ -1,0 +1,177 @@
+=====================================================================
+v104 — FIX DEL ZOOM DEL GROW/SHRINK + FIX DEL ICONO DEL EXE +
+FIX DE LAS BOTAS POR PROYECTIL
+=====================================================================
+
+PEDIDO (duena, texto tal cual):
+«1 captura mira como se ve la pantalla cuando esta en estado de
+grow se ve todo descolocado y 2 el icono de el exe esta mal
+posicionado y 3 cuando el proyectil destruye las botas de velocidad
+no se las da al jugador Enserio no estas confuncdiendo las
+speedboots_box con las kaf box verdad? xq una es que te da el boost
+tipico de cualquier sonic el kaf box es literalmente la de la crepid
+e snic.exe que te hace correr sin detenerte.»
+
+RESPUESTA A LA PREGUNTA DE LA DUEÑA: cero confusion. Son DOS
+sistemas distintos y siguen distintos:
+ - SPEEDBOOTS_BOX (obj_itembox tipo 4, spr_speedboots_box) =
+   bootsTimer = POWER SNEAKERS CLASICO de Sonic: tope de carrera
+   +3 y aceleracion x1.5 con CONTROL TOTAL (frenas cuando quieres),
+   musica snd_speedboost con duck (scr_move_basic). El bug era del
+   SERVER: una excepcion vieja del v98d anulaba el reward cuando la
+   rompia un proyectil. Arreglado aqui.
+ - KAF BOX (obj_kaf_speedboobster) = isBoosting = la corrida FORZADA
+   creepypasta (no paras de correr). Es OTRO objeto con OTRO paquete
+   (CLIENT_KAFMONITOR_ACTIVATE, sin campo owner) y OTRO handler en el
+   server (kaf_tcpmsg de KindAndFair.c). INTACTO — ni tocado.
+
+=====================================================================
+1. FIX DEL ZOOM — LA PANTALLA DESCOLOCADA DEL GROW/SHRINK
+=====================================================================
+
+DIAGNOSTICO (contra la captura): con el grow activo el mundo se
+veia dibujado 1:1 en un bloque de ~672x378 pegado a la esquina
+superior izquierda (= la vista del zoom a mitad del lerp), con
+estatica/basura del frame anterior ocupando el resto de la ventana.
+CAUSA RAIZ: el v103 escribia camera_set_view_size con una vista
+DISTINTA del puerto (480x270) EN VIVO confiando en el auto-draw del
+motor. Re-basar la vista ACTIVA a mitad de partida desincroniza la
+presentacion del runner de Windows: deja de estirar la superficie a
+la ventana y el mundo cae 1:1 en una esquina (la captura de la duena,
+clara como el agua). El zoom de la darktower_jumpscare nunca expuso
+esto porque su sprite de estatica a pantalla completa (alpha 0.4)
+tapa la ventana entera durante sus 2 segundos y su Alarm_0 restaura
+480x270 (= puerto) al acabar.
+
+FIX (100% dentro de obj_camera, cero cambios de motor, el resto
+del juego NI ENTERA):
+ - Draw_76 (Pre-Draw): mientras dura el zoom se escribe el TRIO
+   COMPLETO del MISMO tamaño: vista (camera_set_view_size) + PUERTO
+   (view_wport/view_hport) + SUPERFICIE (surface_resize de
+   application_surface). Vista == puerto == superficie SIEMPRE: el
+   runner no tiene nada que re-basar y la superficie entera es TODO
+   mundo, venga como venga.
+ - Draw_77 (NUEVO, Post-Draw): mientras dura el zoom, LA CAMARA
+   presenta la superficie ELLA MISMA (auto-draw apagado al arrancar
+   el zoom, re-encendido al terminar): draw_surface_stretched al rect
+   de application_get_position — la MISMA presentacion exacta del
+   motor (mismo aspect, mismo letterbox). Es el patron del marijuna
+   crystalcontroller (el unico que ya presentaba a mano en este
+   juego, o sea: probado en este mismo juego y este mismo runner).
+ - Destroy + CleanUp (NUEVOS): si cambia la sala o muere la camara
+   en pleno zoom, el auto-draw se devuelve al motor (el flag es
+   global; sin esto la sala siguiente naceria sin presentacion).
+ - EN REPOSO: CERO writes por frame — ni vista, ni puerto, ni
+   superficie, ni presentacion manual. El 99.9% del juego corre por
+   el camino original del motor SIN TOCAR. Y de regalo: el susto de
+   la darktower RECUPERA su flicker original (480±60) — el v103
+   machacaba el tamaño de la vista cada frame y el susto lo tenia
+   muerto.
+ - El mapa marijua NO se toca: su crystalcontroller sigue presentando
+   con su shader (skip total de la camara ahi).
+ - Los 7 emitters de audio con falloff siguen el centro dinamico
+   (obj_camera.vw/vh) igual que en v103 — eso ya funcionaba.
+
+Como queda el efecto en pantalla (lo pedido original del v103, que
+ahora si se ve): el personaje SIEMPRE se ve igual de grande; con
+GROW el mundo se ve mas chico (720x405 de vista estirados a la
+ventana) y con SHRINK el mundo se ve mas grande (240x135). Lerp
+suave de ~medio segundo igual que antes.
+
+LIMITACION CONOCIDA (heredada del diseño v103, documentada): los
+overlays de GUI alineados al mundo (auras de Amelia, "lv" de Kris,
+nicknames de majong) asumen vista == GUI 480x270: durante los 8-10 s
+del zoom quedan levemente desplazados. Si molesta, se corrige en
+otra vuelta multiplicando por 480/vw (3 draws, poco riesgo).
+
+=====================================================================
+2. FIX DEL ICONO DEL EXE — MAL POSICIONADO
+=====================================================================
+
+DIAGNOSTICO (contra la captura): el anillo rojo del icono quedaba
+CORTADO por el borde superior-izquierzo de la pantalla, media
+imagen fuera. CAUSA RAIZ: los spr_lobby_exeicon* (los 7) nacen con
+origen en el CENTRO (xorigin 29, yorigin 29..31 segun el icono) y
+el draw del v99 (obj_playerui/Draw_64) suponia origen (0,0): el
+icono caia 29 px a la izquierda y 30-31 arriba de donde debia, o
+sea media imagen por encima del borde.
+
+FIX (obj_playerui/Draw_64, 2 lineas): se descuenta el origen real
+(sprite_get_xoffset/yoffset) en el draw. La CAJA del icono queda
+EXACTAMENTE donde la v99 penso: pegada a la izquierda de la barra
+del duelo (a 3 px), centrada en vertical con ella. Funciona igual
+valga cual valga de los 7 iconos (29/30 o 31).
+
+=====================================================================
+3. FIX DE LAS BOTAS POR PROYECTIL — NO SE LAS DABA
+=====================================================================
+
+CAUSA RAIZ (server, ItemBoxMap.c): la regla v98d tenia una
+excepcion — proyectil + ITEMTYPE_BOOTS => reward 0 (nadie cobraba).
+Era una regla vieja de la duena ("tener la speed activa sin querer
+seria una pendejada") que ella ahora REVOCO: el laser de Tails
+que revienta la caja de botas se las da a SU DUEÑO como con
+cualquier otra caja de buff.
+
+FIX: excepcion retirada (else if powner != 0 && powner != exe =>
+reward = powner, para TODAS las cajas). Las demas excepciones
+QUEDAN (regla 7 anti-cheat): dueno 0 => nadie; dueno = el Exe =>
+nadie (v74: el Exe jamas cobra aunque un cliente trucado invente el
+campo). SHRINK conserva su identidad real del v103. EL SERVER SE
+RECOMPILA (compilar_server.bat): sin recompilar, la regla vieja
+sigue corriendo en el binario (mezclar server viejo con cliente
+nuevo es seguro — solo que las botas siguen sin cobrar).
+
+=====================================================================
+4. VERIFICACION
+=====================================================================
+
+ - check_v104.py (nuevo): 67 OK / 0 FAIL (arbol exacto, trio
+   vista/puerto/superficie, gate del zoom con reposo en CERO
+   writes, takeover/release del auto-draw con skip marijua,
+   presentacion manual identica a la del motor, Destroy/CleanUp
+   restauradores, eventList del .yy exacta con los 3 eventos nuevos
+   (77/8 Post-Draw, 1/1 Destroy, 0/12 CleanUp), jumpscare y
+   crystalcontroller INTACTOS, origenes del icono descontados,
+   barra del LV 20 intacta, excepcion de botas retirada + reglas
+   v74/v103 intactas, reward cliente del case 4 intacto, KAF box
+   intacto (otro objeto/otro paquete), pesos del sorteo intactos,
+   gcc -fsyntax-only limpio con el stub enet del v103, formatos
+   LF/TABS/sin trailing newline, llaves y parens balanceadas en
+   codigo, y los 8 checks viejos re-ejecutados a 0 FAIL).
+ - Parcheados al vuelo v104: check_v98d (regla de botas al reves
+   + estado de arbol), check_v99 (icono con origen + arbol), v100/
+   v101/v102 (arbol + cero .yy con la excepcion documentada del
+   obj_camera.yy) y check_v103 (regla de botas). Todos 0 FAIL.
+ - Los checks v97/v98/v98_pass2 NO se tocan: ya venian fallando en
+   el HEAD ANTES de esta entrega (drift de los commits «ewe» de la
+   duena; documentado en el v103).
+
+=====================================================================
+5. ARCHIVOS (16 modificados + 5 nuevos)
+=====================================================================
+
+CLIENTE GML: objects/obj_camera/Create_0.gml (banderas zoomPresent
+Owned/zoomWasZooming), Draw_76.gml (trio del zoom + gate: reposo
+sin writes), Draw_77.gml (NUEVO: presentacion manual), Destroy_0
+.gml (NUEVO: devuelve el auto-draw), CleanUp_0.gml (NUEVO: gemelo
+restaurador), obj_camera.yy (eventList: +3 eventos) y objects/
+obj_playerui/Draw_64.gml (origen del icono descontado).
+
+SERVER C: betterserver-oss/disasterserver/entities/ItemBoxMap.c
+(excepcion de botas retirada + regla v104 documentada). RECOMPILAR.
+
+TOOLS/DOCS: check_v104.py + LEEME_V104 (nuevos), check_v98b /
+check_v98c / check_v98d / check_v99 / check_v100 / check_v101 /
+check_v102 / check_v103 (los 8 parcheados al vuelo v104), worklog/
+CACHE/LEARNING (memoria de siempre, van SIEMPRE en el zip).
+
+TOTAL: 16 modificados (5 de juego/server + 8 checks + 3 de memoria)
++ 5 nuevos (los 3 eventos de la camara + check + LEEME).
+
+SUITE COMPLETA: v98b 56/0, v98c 18/0, v98d 43/0, v99 64/0, v100
+34/0, v101 28/0, v102 51/0, v103 154/0, v104 67/0. (v97/v98/
+v98_pass2 siguen con su drift preexistente del HEAD, documentado
+desde el v103 — no se tocan.)
+
+=====================================================================

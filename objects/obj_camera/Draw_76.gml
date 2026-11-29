@@ -1,14 +1,34 @@
 // ============================================================
-// v103 (CAJAS SHRINK/GROW) — ZOOM DE LA CAJA: el tamaño de la vista
-// sigue al del jugador local (encogido 0.5: la vista a la mitad = el
-// mundo se ve al doble; agrandado 1.5: la vista a 1.5x = el mundo se
-// ve mas chico — el personaje SIEMPRE se ve igual de grande: "que
-// quede acorde", pedido de la duena). Corre ANTES del switch para que
-// el look-ahead y TODOS los offsets de abajo usen el vw/vh fresco.
+// v104 (FIX DEL ZOOM v103) — LA PANTALLA DESCOLOCADA DEL GROW/SHRINK.
+// El v103 escribia camera_set_view_size con una vista DISTINTA del
+// puerto (480x270) EN VIVO y confiaba en el auto-draw del motor: en
+// el runner de Windows re-basar la vista activa desincroniza la
+// presentacion (la base de la ventana) y el mundo se dibujaba 1:1
+// en una esquina dejando estatica/basura en el resto — "se ve todo
+// descolocado" (captura de la duena: el mundo en ~672x378 arriba a
+// la izquierda y el fondo de la sala anterior en lo demas).
+// FIX (todo dentro de obj_camera, cero cambios de motor):
+//  (1) AQUI (Pre-Draw): mientras dura el zoom se escribe el TRIO
+//     COMPLETO vista+puerto+superficie del MISMO tamaño (nunca vista
+//     != puerto: la vista jamas se escala contra el puerto y el
+//     runner no puede re-basar nada — la application_surface entera
+//     es SIEMPRE todo mundo). En REPOSO cero writes por frame: el
+//     darktower_jumpscare vuelve a ser el dueno del tamaño de la
+//     vista como en el juego original.
+//  (2) Draw_77 (Post-Draw, NUEVO): mientras dura el zoom la camara
+//     presenta la superficie ELLA MISMA (auto-draw off al arrancar
+//     el zoom, on al terminar; Destroy/CleanUp por si cambia la sala
+//     en medio): draw_surface_stretched al rect de
+//     application_get_position = la MISMA presentacion del motor
+//     (mismo aspect/letterbox). Patron del marijuna crystal-
+//     controller, el unico que ya presentaba a mano en este juego.
+//  El mapa marijua NO se toca (su crystalcontroller presenta con su
+//  shader): ni se le apaga el auto ni se presenta aqui (skip total).
+//  Limitacion conocida (heredada del diseno v103): los overlays de
+//  GUI alineados al mundo (auras de Amelia, "lv" de Kris, nicknames
+//  de majong) asumen vista == GUI 480x270 — durante los 8-10 s del
+//  zoom quedan levemente desplazados. Detalle en LEEME_V104.
 // Transicion suave (lerp 0.12: ~medio segundo de viaje del zoom).
-// OJO darktower_jumpscare: su Draw_64 (GUI) escribe view_size DESPUES
-// de este evento y durante su susto su zoom manda — al acabar vuelve
-// a escribir 480x270 y este bloque lo re-toma al frame siguiente.
 // ============================================================
 var _zoomTgt = 1;
 if(instance_exists(global.player))
@@ -28,7 +48,36 @@ vh = max(1, round(270 * zoomCur));
 // nunca mas grande que el propio room (rooms de menu: 480x270 — sin zoom out ahi)
 vw = min(vw, room_width);
 vh = min(vh, room_height);
-camera_set_view_size(view_camera[0], vw, vh);
+
+// v104: el trio vista/puerto/superficie SOLO mientras dura el zoom
+// (o el frame final que restaura 480x270 exactos). zoomCur == 1 en
+// reposo = ni un write: nada que desincronizar y el susto de la
+// darktower recupera su flicker original.
+var _zooming = (zoomCur != 1);
+if(_zooming && !zoomPresentOwned)
+{
+        zoomPresentOwned = true;
+        if(!instance_exists(obj_marijuna_crystalcontroller))
+                application_surface_draw_enable(false);
+}
+else if(!_zooming && zoomPresentOwned)
+{
+        zoomPresentOwned = false;
+        if(!instance_exists(obj_marijuna_crystalcontroller))
+                application_surface_draw_enable(true);
+}
+if(_zooming || zoomWasZooming)
+{
+        if(view_wport[0] != vw || view_hport[0] != vh)
+        {
+                view_wport[0] = vw;
+                view_hport[0] = vh;
+        }
+        if(surface_get_width(application_surface) != vw || surface_get_height(application_surface) != vh)
+                surface_resize(application_surface, vw, vh);
+        camera_set_view_size(view_camera[0], vw, vh);
+}
+zoomWasZooming = _zooming;
 
 switch(global.cameraMode)
 {

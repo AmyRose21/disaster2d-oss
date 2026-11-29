@@ -2588,3 +2588,83 @@ first, don't invent packets (rule 7).
   YOUR change broke, and those get patched to recognize the new
   flight (their tree-state machines enumerate every accepted
   "flight" file-set — add yours to the chain).
+
+## v104 (2026-11-29) — Three fixes: camera zoom, exe icon origin, boots-by-projectile
+
+- **NEVER leave camera view size != view port size alive at runtime on
+  the Windows runner.** v103 called `camera_set_view_size(vw, vh)`
+  with a size different from the room's port (480x270) and trusted
+  the engine's auto presentation. Measured on the owner's screenshot:
+  the world rendered 1:1 in a ~672x378 block at the top-left corner
+  (exactly the view size mid-lerp) with stale garbage from the
+  previous room filling the rest of the window. Resizing the ACTIVE
+  view camera rebases the window presentation on the Windows runner
+  (Xtend docs: "If you resize an active view camera later, the
+  resized dimensions will become the new base resolution") and the
+  auto-draw stops covering the window. Verified against the official
+  HTML5 runtime source (YoYoGames/GameMaker-HTML5, yyRoom.Draw:
+  PreDraw -> DrawViews -> PostDraw EVENT -> DrawApplicationSurface ->
+  DrawGUI): the surface is presented AFTER the Post-Draw event, which
+  is why the "disable auto-draw + manual draw_surface_stretched in
+  Post-Draw" pattern works and is takeover-safe.
+- **THE SAFE ZOOM RECIPE for this game (fixed window 2x, port 480x270,
+  everything pixel-perfect):** while the zoom is active write the
+  FULL TRIO at the same size — view (camera_set_view_size) + PORT
+  (view_wport[0]/view_hport[0]) + application surface
+  (surface_resize) — and present the surface manually in Post-Draw
+  via `application_get_position()` + `draw_surface_stretched` (the
+  EXACT rect the engine's auto-draw uses, aspect/letterbox included).
+  At rest: ZERO writes per frame (the engine path is untouched, and
+  the darktower jumpscare recovers its original 480±60 size flicker
+  that v103 had silently killed by writing view size every frame).
+  Restore the auto-draw in Destroy AND CleanUp — the flag is GLOBAL
+  and obj_camera is not persistent, so without the restore the NEXT
+  room renders with no presentation at all (black screen).
+- **The marijuna crystalcontroller conflict**: it also disables
+  auto-draw and presents with shd_inverse in ITS Post-Draw. When two
+  presenters could coexist, the camera must skip entirely while
+  `instance_exists(obj_marijuna_crystalcontroller)` (never take over
+  the auto-draw there, never present there). The crystal's own
+  Step re-enables auto-draw when the local player is gone, so its
+  room is self-consistent without the camera touching anything.
+- **GMS2 draw event numbers (from the HTML5 runtime Globals.js —
+  eventType 8): 64=Draw GUI, 65=Window Resize, 72=Draw Begin,
+  73=Draw End, 74=GUI Begin, 75=GUI End, 76=Pre-Draw, 77=Post-Draw.**
+  So obj_camera's Draw_76 is Pre-Draw (perfect for camera logic: the
+  write lands before the same frame's render), Draw_77 is Post-Draw
+  (where surface presentation belongs), and the marijuna controller
+  has been the game's only manual presenter all along.
+- **Sprite origins are part of every draw call's contract.** The v99
+  exe icon was drawn assuming origin (0,0), but all seven
+  spr_lobby_exeicon* ship with origin at CENTER (xorigin 29,
+  yorigin 29..31 depending on the icon): the icon landed half a
+  sprite up-left — measured on the screenshot as exactly (-28,-28) —
+  half off-screen at the top. Fix: subtract
+  `sprite_get_xoffset/_yoffset` at the draw site (dynamic, works for
+  every icon). When measuring "misplaced icon" bugs, compute the
+  displacement and compare with half the sprite size — a match means
+  origin, not coordinates.
+- **The owner REVOKED the v98d boots exception**: a Tails laser that
+  pops a speed-boots box now pays the reward to the laser's owner
+  (the v98d rule "projectile + BOOTS => nobody" is gone from
+  ItemBoxMap.c). Remaining projectile exceptions: powner 0 => nobody,
+  powner == game.exe => nobody (v74 anti-cheat, Exe never collects).
+  BOOT SPEED = bootsTimer (Power Sneakers: +3 top speed, 1.5x accel,
+  FULL control) is obj_itembox type 4; the FORCED creepypasta run is
+  obj_kaf_speedboobster's isBoosting with its own packet
+  (CLIENT_KAFMONITOR_ACTIVATE, no owner field) and its own server
+  handler (kaf_tcpmsg) — different objects, never confuse them (the
+  owner asked; answer is they were never mixed).
+- **Naive brace/paren counting lies on this codebase**: prose
+  comments in Spanish carry unbalanced ')' (e.g. list markers "1)"),
+  and string literals too. Strip strings + // comments before
+  counting parens; braces happen to be safe. check_v104.py carries
+  the `_strip_gml` helper.
+- **Screenshot forensics workflow that worked**: ask the vision model
+  for precise bboxes, then CONFIRM with PIL pixel scans (color-run
+  detection per row/column); derive the GUI<->window linear mapping
+  from known HUD anchors (the LV20 bar at GUI 140..342 etc.) before
+  concluding anything. Non-uniform capture scaling (owner's 600x288
+  screenshot of a 2x window) makes one-shot measurements unreliable —
+  fit landmarks first, then sanity-check that the same scale explains
+  TWO independent elements.

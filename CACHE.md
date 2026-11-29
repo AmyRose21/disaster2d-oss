@@ -75,6 +75,15 @@
    aplica stuns/golpes + hacks especiales (martillo de Amy, pads de hitbox).
 - obj_camera ............ camara. Todo Draw GUI dibuja restando
    (obj_camera.x, obj_camera.y); usar ceil() para nitidez.
+   ZOOM v103/v104: vw/vh = tamano ACTUAL de la vista (lo leen los 7
+   emitters de audio con falloff 700 como centro dinamico); zoomCur
+   = lerp suave del factor. Mientras dura un shrink/grow, Draw_76
+   (Pre-Draw) escribe el TRIO vista+puerto+superficie del MISMO
+   tamano y Draw_77 (Post-Draw) presenta la superficie a mano (auto-
+   draw off); en REPOSO cero writes (el susto de la darktower es el
+   dueno de la vista). NUNCA dejar vista != puerto vivos: re-basa la
+   presentacion del runner de Windows y la pantalla se descuadra
+   (leccion v104, ver LEARNING).
 - Otros: obj_playerui (HUD), obj_damage, obj_corpse_* (cuerpos por personaje),
   obj_revival_puppet (revivir), obj_hiding_parent (esconderse),
   obj_player_sensor{L,R,T,B,TL,TR,BL,BR} (colisiones del cuerpo),
@@ -1508,6 +1517,16 @@ y las pistas nuevas de 20-28s se cortaban).
     effect la reenvia a todos y se multiplica por cliente).
 
 ## 9. PENDIENTES / esperando al usuario
+- v104 (FIX ZOOM + ICONO + BOTAS): pendiente PROBAR en partida real
+  (RECOMPILAR el server OBLIGATORIO por las botas del ItemBoxMap.c).
+  Guion: (1) caja grow: el rompedor crece al 150% y la pantalla
+  QUEDA ENTERA (mundo mas chico alrededor, sin esquinas con basura);
+  (2) caja shrink: idem al reves (mundo mas grande); (3) al expirar
+  el zoom la vista vuelve a 480x270 limpio; (4) el susto de la
+  darktower vuelve a hacer su flicker de tamaño; (5) icono del exe
+  al lado de la barra del duelo LV 20 SIN cortarse; (6) Tails rompe
+  una caja de BOTAS con el laser y las COBRA (musica speedboost +
+  tope +3 con freno manual — NO la corrida forzada del kaf).
 - v103 (SHRINK/GROW + GM2043 + BIT 7 + METAL AMY): pendiente PROBAR en
   partida real (RECOMPILAR el server OBLIGATORIO: tipos 5/6 + pesos +
   regla pid shrink en C). Guion: (1) caja shrink rota por un survivor
@@ -1604,6 +1623,37 @@ y las pistas nuevas de 20-28s se cortaban).
   Delivered first as "v81" by this session and relabelled: the v81 label
   belongs to the claims delivery.
 ## 11. CHANGELOG DEL CACHE
+- 2026-11-29 (v104 — FIX ZOOM GROW/SHRINK + FIX ICONO DEL EXE + FIX
+  BOTAS POR PROYECTIL): 3 bugs reportados por la duena con capturas.
+  (1) ZOOM DESCOLOCADO: el v103 dejaba la vista != puerto vivos y el
+  runner de Windows dejaba de estirar la superficie a la ventana
+  (mundo 1:1 en una esquina + basura del frame anterior). FIX todo
+  en obj_camera: mientras dura el zoom, trio vista+puerto+
+  superficie del MISMO tamano + presentacion MANUAL en Draw_77
+  NUEVO (Post-Draw, auto-draw off durante el zoom, draw_surface_
+  stretched al rect de application_get_position — patron del
+  marijuna crystalcontroller); Destroy + CleanUp NUEVOS devuelven
+  el auto-draw si cambia la sala en pleno zoom; EN REPOSO cero
+  writes (el susto de la darktower RECUPERA su flicker 480±60, que
+  el v103 machacaba). eventList del obj_camera.yy 3 -> 6 eventos.
+  Limitacion documentada: overlays de GUI alineados al mundo
+  (auras Amelia / lv Kris / nicks majong) levemente desplazados
+  durante los 8-10 s del zoom. (2) ICONO DEL EXE RECORTADO en la
+  esquina: los spr_lobby_exeicon* (los 7) tienen origen CENTRADO
+  (29, 29..31) y el draw v99 suponia (0,0) -> media imagen fuera
+  de pantalla. FIX: descontar sprite_get_xoffset/yoffset en
+  obj_playerui/Draw_64. (3) BOTAS POR PROYECTIL: excepcion v98d en
+  ItemBoxMap.c (proyectil + ITEMTYPE_BOOTS => reward 0) REVOCADA
+  por la duena — el dueno del laser cobra TODAS las cajas de buff
+  (quedan dueno 0 / dueno = Exe => nadie, v74; SHRINK identidad
+  real v103). RECOMPILAR SERVER. RESPUESTA a la duena: cero
+  confusion speedboots_box (obj_itembox tipo 4 = bootsTimer, Power
+  Sneakers clasico con control total) vs kaf box (obj_kaf_
+  speedboobster = isBoosting, corrida forzada creepypasta; OTRO
+  objeto/OTRO paquete, INTACTO). check_v104.py 67 OK/0 FAIL;
+  parcheados al vuelo v104: v98d/v99 (regla de botas + icono),
+  v100/v101/v102/v103 (arbol + cero .yy con la excepcion del
+  obj_camera.yy documentada).
 - 2026-11-29 (v103 — CAJAS SHRINK/GROW + GM2043 + BIT 7 + METAL AMY):
   pedido de la duena: caja SHRINK (encoge al EQUIPO CONTRARIO del
   rompedor 8 s: 50% de tamano, camara al mismo factor "que quede

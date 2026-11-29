@@ -285,8 +285,9 @@ chk("GROW/buffs: el veto v74 sigue",
 chk("SHRINK proyectil: el dueno del laser es el rompedor",
     "if (target->type == ITEMTYPE_SHRINK)\n                                        {\n                                                /* v103: laser" in ibm
     or ("ITEMTYPE_SHRINK" in ibm and "if (powner != 0)\n                                                        reward = powner;" in ibm))
-chk("las botas por proyectil siguen SIN cobrar (regla v98d)",
-    "target->type != ITEMTYPE_BOOTS" in ibm)
+chk("v104: las botas por proyectil YA COBRAN (regla nueva, dueño del laser)",
+    "target->type != ITEMTYPE_BOOTS" not in ibm
+    and "v104 (duena): LA EXCEPCION DE LAS" in ibm)
 # gcc con STUB de enet (el submodulo enet/ no viene en el repo — patron del
 # check v62 de la casa): el stub se escribe en un temp dir del propio check.
 import tempfile

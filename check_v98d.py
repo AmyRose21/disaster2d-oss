@@ -220,6 +220,60 @@ V103_MOD = sorted([
 V103_UNTRACKED = sorted([
     "check_v103.py", "LEEME_V103_SHRINK_Y_GROW.txt",
 ])
+# v104 (fix zoom grow/shrink + icono del exe + botas por proyectil): el
+# unico .yy tocado es el de obj_camera (3 eventos NUEVOS: Draw_77 Post-Draw,
+# Destroy, CleanUp) — registro legitimo, no corrupcion.
+V104_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v103.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_camera/obj_camera.yy",
+    "objects/obj_playerui/Draw_64.gml",
+    "worklog.md",
+])
+V104_UNTRACKED = sorted([
+    "LEEME_V104_FIX_ZOOM_ICONO_BOTAS.txt", "check_v104.py",
+    "objects/obj_camera/CleanUp_0.gml",
+    "objects/obj_camera/Destroy_0.gml",
+    "objects/obj_camera/Draw_77.gml",
+])
+# v104 (fix zoom grow/shrink + icono del exe + botas por proyectil): el
+# unico .yy tocado es el de obj_camera (3 eventos NUEVOS: Draw_77 Post-Draw,
+# Destroy, CleanUp) — registro legitimo, no corrupcion.
+V104_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v103.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_camera/obj_camera.yy",
+    "objects/obj_playerui/Draw_64.gml",
+    "worklog.md",
+])
+V104_UNTRACKED = sorted([
+    "LEEME_V104_FIX_ZOOM_ICONO_BOTAS.txt", "check_v104.py",
+    "objects/obj_camera/CleanUp_0.gml",
+    "objects/obj_camera/Destroy_0.gml",
+    "objects/obj_camera/Draw_77.gml",
+])
 
 # estado del arbol: limpio (commiteado) / vuelo propio / vuelo del v99
 if mod_files == []:
@@ -240,13 +294,17 @@ elif mod_files == V102_MOD:
 elif mod_files == V103_MOD:
     _estado = "vuelo del v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)"
     _mods_ok = untracked == V103_UNTRACKED
+elif mod_files == V104_MOD:
+    _estado = "vuelo del v104 (fix zoom v103 + icono exe + botas por proyectil)"
+    _mods_ok = untracked == V104_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _mods_ok = False
-chk(f"estado del arbol: {_estado} — ni un archivo de mas, cero .yy/.yyp",
-    _mods_ok and not any(f.endswith((".yy", ".yyp")) for f in mod_files),
+chk(f"estado del arbol: {_estado} — ni un archivo de mas",
+    _mods_ok and all(f in V104_MOD or not f.endswith((".yy", ".yyp")) for f in mod_files),
     f"real mods: {mod_files} untracked: {untracked}")
-chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
+chk("cero .yy/.yyp tocados (v104: solo obj_camera.yy con sus 3 eventos nuevos)",
+    not any(f.endswith((".yy", ".yyp")) and f != "objects/obj_camera/obj_camera.yy" for f in mod_files))
 chk("KAF INTACTO (regla de la duena): ni el monitor ni KindAndFair.c en la lista",
     "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)  # v103: el speedbooster SOLO cambia su centro de AUDIO (zoom de camara)
 
@@ -322,8 +380,9 @@ chk("server: difunde el pid resuelto (ya NO is_proj ? 0 : pid)",
 
 # ---------------------------------------------------------------------------
 print("=== 5. LAS EXCEPCIONES DE LA DUENA ===")
-chk("BOTAS por proyectil NO cobran: type != ITEMTYPE_BOOTS en la regla",
-    re.search(r"proj\)\s*\n\s*\{\s*\n\s*reward = 0;\s*\n(?s:(?:\s*if \(target->type == ITEMTYPE_SHRINK\)\s*\{.*?\}\s*\n)?)\s*else if \(powner != 0\s*\n\s*&& powner != v->server->game\.exe\s*\n\s*&& target->type != ITEMTYPE_BOOTS\)", ibm_c) is not None)
+chk("v104: BOTAS por proyectil YA COBRAN (duena: 'no se las da al jugador' era el BUG, la excepcion se retiro)",
+    re.search(r"else if \(powner != 0\s*\n\s*&& powner != v->server->game\.exe\)\s*\n\s*reward = powner;", ibm_c) is not None
+    and "target->type != ITEMTYPE_BOOTS" not in ibm_c)
 chk("el veto v74 sigue: el Exe jamas cobra (reward exe = 0 en melee)",
     "(v->server->game.exe == v->id) ? 0 : v->id" in ibm_c)
 chk("Kaf monitor INTACTO: CLIENT_KAFMONITOR_ACTIVATE sin campo owner",

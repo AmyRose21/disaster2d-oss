@@ -8525,3 +8525,91 @@ SERVER INCLUIDO: hay que recompilar (compilar_server.bat o el build de
 siempre). Suite completa: v98b 56/0, v98c 18/0, v98d 43/0, v99 64/0,
 v100 34/0, v101 28/0, v102 51/0, v103 153/0 (v97/v98/v98_pass2 = drift
 preexistente del HEAD, documentado).
+
+v104 (2026-11-29) — FIX ZOOM GROW/SHRINK + FIX ICONO DEL EXE + FIX BOTAS POR PROYECTIL
+=====================================================================
+PEDIDO (duena, 3 bugs con capturas): «1 captura mira como se ve la
+pantalla cuando esta en estado de grow se ve todo descolocado» +
+«2 el icono de el exe esta mal posicionado» + «3 cuando el proyectil
+destruye las botas de velocidad no se las da al jugador Enserio no
+estas confuncdiendo las speedboots_box con las kaf box verdad? xq una
+es que te da el boost tipico de cualquier sonic el kaf box es
+literalmente la de la crepid e snic.exe que te hace correr sin
+detenerte.»
+
+DIAGNOSTICO 1 (medido contra la captura con PIL/vision): el mundo se
+dibujaba 1:1 en un bloque de ~672x378 arriba-izquierda (= la vista
+del zoom a mitad del lerp) con basura del frame/sala anterior en el
+resto. Causa raiz: v103 escribia camera_set_view_size con vista !=
+puerto (480x270) EN VIVO confiando en el auto-draw — re-basar la
+vista ACTIVA desincroniza la presentacion del runner de Windows (el
+deja de estirar la superficie a la ventana). El jumpscare de la
+darktower nunca lo expuso porque su sprite de estatica fullscreen
+(0.4 alpha) tapa todo y su Alarm_0 restaura 480x270 (= puerto).
+VERIFICADO contra el runtime HTML5 de YoYo (yyRoom.Draw: PreDraw ->
+DrawViews -> PostDraw -> presentacion -> GUI) y contra la doc de
+Xtend («If you resize an active view camera later, the resized
+dimensions will become the new base resolution») — el patron seguro
+es NO dejar vista != puerto vivos.
+FIX 1 (todo en obj_camera): mientras dura el zoom, trio completo
+del MISMO tamaño (vista + PUERTO via view_wport/view_hport +
+SUPERFICIE via surface_resize) + presentacion MANUAL en Draw_77
+NUEVO (Post-Draw: auto-draw off durante el zoom, draw_surface_
+stretched al rect de application_get_position = la MISMA
+presentacion del motor; patron del marijuna crystalcontroller, el
+unico presentador manual preexistente del juego). Destroy + CleanUp
+NUEVOS devuelven el auto-draw (el flag es global: sin esto la sala
+siguiente nace sin presentacion). EN REPOSO: CERO writes por frame —
+el juego corre por el camino original; y el susto de la darktower
+RECUPERA su flicker 480±60 (el v103 lo machacaba cada frame).
+Registro: eventList del obj_camera.yy 3 -> 6 eventos (77/8, 1/1,
+0/12). Skip total del marijua (su crystal presenta con shader).
+Limitacion documentada (igual que v103): overlays de GUI alineados
+al mundo (auras Amelia / lv Kris / nicks majong) levemente
+desplazados durante los 8-10 s del zoom (asumen vista==GUI).
+
+DIAGNOSTICO 2 (medido en la captura): el anillo rojo del icono
+quedaba CORTADO por el borde superior-izquierdo. El desplazamiento
+medido (-28,-28) = exactamente la MITAD del sprite (58x61): los
+spr_lobby_exeicon* (los 7) tienen origen CENTRADO (xorigin 29,
+yorigin 29..31) y el draw v99 suponia (0,0). FIX: descontar
+sprite_get_xoffset/yoffset en obj_playerui/Draw_64 (la caja del icono
+queda donde la v99 penso: 3px a la izquierda de la barra, centrada
+en vertical).
+
+DIAGNOSTICO 3: NI UNA confusion (respuesta literal a la duena):
+speedboots_box = obj_itembox tipo 4 = bootsTimer = Power Sneakers
+clasico (tope +3 / accel x1.5 / CONTROL TOTAL, musica + duck); kaf
+box = obj_kaf_speedboobster = isBoosting = corrida FORZADA
+creepypasta — OTRO objeto con OTRO paquete (CLIENT_KAFMONITOR_
+ACTIVATE sin campo owner) y OTRO handler server (kaf_tcpmsg en
+KindAndFair.c), INTACTO. El bug era del SERVER: la excepcion v98d
+«proyectil + ITEMTYPE_BOOTS => reward 0» anulaba el reward. La duena
+REVOCO la regla vieja. FIX: excepcion retirada en ItemBoxMap.c (el
+dueno del laser cobra TODAS las cajas de buff); quedan las
+excepciones de siempre (dueno 0 / dueno = Exe => nadie, v74;
+SHRINK con identidad real v103). RECOMPILAR SERVER.
+
+VERIFICACIONES: check_v104.py 67 OK / 0 FAIL (arbol exacto, trio
+del zoom, gate con reposo en CERO writes, takeover/release con skip
+marijua, presentacion manual identica, restauradores, eventList
+exacta, jumpscare + crystalcontroller INTACTOS, origen del icono,
+excepcion de botas fuera + reglas v74/v103 intactas, case 4 del
+cliente intacto, KAF intacto, pesos del sorteo intactos, gcc
+-fsyntax-only limpio con stub enet, formatos LF/TABS/sin newline,
+llaves/parens en CODIGO balanceados — conteo con strip de
+comentarios/strings porque la prosa castellana de los comentarios
+trae parens desbalanceados) + los 8 checks viejos re-ejecutados:
+v98b/v98c/v98d/v99/v100/v101/v102/v103 todos 0 FAIL tras parchear
+al vuelo (regla de botas al reves en v98d/v99/v103, icono con
+origen en v99, cadenas de arbol con el vuelo v104 + la excepcion
+documentada del obj_camera.yy en los «cero .yy» de v100/v101/v102).
+
+Suite completa: v98b 56/0, v98c 18/0, v98d 43/0, v99 64/0, v100
+34/0, v101 28/0, v102 51/0, v103 154/0, v104 67/0.
+
+ENTREGA: zip v104 con 16 modificados (obj_camera Create/Draw_76/
+obj_camera.yy + obj_playerui/Draw_64 + ItemBoxMap.c + 8 checks
+parcheados + 3 de memoria) + 5 nuevos (Draw_77 + Destroy + CleanUp +
+check_v104 + LEEME_V104). SERVER INCLUIDO: recompilar. SERVER INCLUIDO: hay
+que recompilar (compilar_server.bat o el build de siempre).
