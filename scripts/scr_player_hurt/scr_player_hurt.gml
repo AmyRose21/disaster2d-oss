@@ -312,6 +312,15 @@ function scr_player_instakill()
                 scr_music_unduck();
         }
         
+        // v103 (SHRINK/GROW): "si muere el efecto acaba" — mismo sitio que
+        // las botas de arriba (regla de la dueña). El moribundo se cubre en
+        // el tick de scr_move_basic (la moribunda no pasa por instakill).
+        // La cámara vuelve sola: obj_camera lee el timer cada frame.
+        if(variable_instance_exists(global.player, "shrinkTimer"))
+                global.player.shrinkTimer = 0;
+        if(variable_instance_exists(global.player, "growTimer"))
+                global.player.growTimer = 0;
+        
         global.player.shards = 0;
         global.player.chunkX = -1000;
         global.player.chunkY = -1000;
@@ -360,6 +369,18 @@ function scr_player_hurt(damage, xpw=4, ypw=-6, sndid=snd_hurt, blood=spr_blood1
         if(global.character == CHARACTER_SALLY_CANON && damage > 0 && global.player.revivalTimes < 2
         && variable_instance_exists(global.player.id, "cyberForm") && global.player.cyberForm > 0)
                 damage = max(1, round(damage * scr_sally_cyber_resist_mul(clamp(floor(global.player.cyberForm), 0, 2))));
+
+        // v103 — SHRINK: mientras el jugador local esta ENCOGIDO (la caja
+        // del equipo contrario del rompedor) recibe 50% MAS de daño (regla
+        // de la dueña). Va al LADO del modificador cyber v82 (ambos son
+        // modificadores de daño del lado de la VICTIMA, antes de toda
+        // pasiva/bloqueo). Entero y mínimo 1, mismo convenio (las stats
+        // viajan como u8/s16). El esbirro demonizado tambien (la caja le
+        // puede tocar si el rompedor era del bando exe: es la regla del
+        // equipo, no del personaje).
+        if(damage > 0
+        && variable_instance_exists(global.player, "shrinkTimer") && global.player.shrinkTimer > 0)
+                damage = max(1, round(damage * ITEMBOX_SHRINK_DMG_TAKEN));
 
         // v36 (duena: "la invisibilidad debe hacerla inmune al dano
         // como el exe real"): mientras Rouge esta INVISIBLE no puede
@@ -527,6 +548,31 @@ function scr_player_hurt(damage, xpw=4, ypw=-6, sndid=snd_hurt, blood=spr_blood1
                 return;
         }
 
+        // =============================================================
+        //  v103 — CAJA GROW (bloqueo pagado): el que rompio una caja grow
+        //  esta AGRANDADO por 10 s y cada golpe que le entra se BLOQUEA
+        //  ENTERO: 1 s de inmunidad y paga 3 s de su duración. Va en la
+        //  familia de pasivas de bloqueo (Tower/LMS/Chocola) y ANTES de
+        //  la Tower aleatoria: lo pagado y deterministico se evalua antes
+        //  que lo gratuito y azaroso (mismo criterio del parry v90).
+        //  Como toda esta familia: solo se evalua cuando el daño iba a
+        //  entrar DE VERDAD (ya pasó el guard de hurttime de arriba) y no
+        //  bloquea los peligros que matan sin daño (el vacío), igual que
+        //  la Tower. Al llegar el growTimer a 0 el bloqueo se acaba y el
+        //  siguiente golpe entra limpio.
+        // =============================================================
+        if(variable_instance_exists(global.player, "growTimer") && global.player.growTimer > 0
+        && damage > 0)
+        {
+                global.player.hurttime = max(global.player.hurttime, ITEMBOX_GROW_BLOCK_IFRAME);
+                global.player.growTimer = max(0, global.player.growTimer - ITEMBOX_GROW_BLOCK_COST);
+                
+                audio_play_sound(snd_sally_shieldbreak, 0, false);
+                net_sound_emit(snd_sally_shieldbreak);
+                net_quick_effect(global.player.x, global.player.y - 20, spr_shieldbreak, false, 1, 0, 0, 1);
+                return;
+        }
+        
         // v3 (D.I.B.) — LA TORRE (Fleetway Amy), version nerf para su
         // salida a PUBLICA: el bloqueo SOLO se evalua cuando el golpe
         // iba a entrar DE VERDAD (ya paso el guard de hurttime: nada de
@@ -1153,4 +1199,47 @@ function scr_weak_mark_hit(_cd = METALAMY_WEAKMARK_CD)
         }
 
         audio_play_sound(snd_metal_cd, 0, false);
+}
+
+// =====================================================================
+//  v103 — scr_attack_place_puppets: el instance_place_list de los 22
+//  personajes, envuelto con el filtro de la caja SHRINK.
+//
+//  Los 22 Step de personaje usaban EXACTAMENTE esta linea:
+//      instance_place_list(x, y, obj_player_puppet, list, false);
+//  La llamada mide el contacto entre la MASCARA del jugador local y los
+//  puppets (bbox del sprite, sin escala: el WSS es 100% visual). Con el
+//  jugador ENCOGIDO (caja shrink del equipo contrario) la hitbox de
+//  ATAQUE se contrae al 50% ("la hitbox reducira para hacer justicia al
+//  tamaño" — pedido de la dueña): el rectangulo efectivo se contrae al
+//  ITEMBOX_SHRINK_HITBOX del bbox, ANCLADO A LOS PIES (igual que dibuja
+//  el scr_wss: el encojido ocupa su mitad inferior).
+//
+//  Corre en la instancia que LLAMA (self = el personaje atacante): x, y,
+//  bbox_* y shrinkTimer son del atacante. SOLO filtra el alcance del
+//  ATACANTE local: el camino inverso (un puppet atacando al jugador
+//  local) tiene su propio filtro en la puerta maestra del Step del
+//  puppet (la linea del place_meeting + pads). La hitbox de CUERPO no
+//  cambia en ningun lado (regla de la dueña: "eso afecta a la hitbox de
+//  ataque").
+// =====================================================================
+function scr_attack_place_puppets(list)
+{
+        instance_place_list(x, y, obj_player_puppet, list, false);
+
+        if(!variable_instance_exists(id, "shrinkTimer") || shrinkTimer <= 0)
+                return;
+
+        // rectangulo de ataque contraido, anclado a los pies del bbox
+        var _w = (bbox_right - bbox_left) * ITEMBOX_SHRINK_HITBOX * 0.5;
+        var _h = (bbox_bottom - bbox_top) * ITEMBOX_SHRINK_HITBOX;
+        var _cx = (bbox_left + bbox_right) * 0.5;
+
+        for(var i = ds_list_size(list) - 1; i >= 0; i--)
+        {
+                var _p = list[| i];
+                if(!rectangle_overlap(_cx - _w, bbox_bottom - _h, _cx + _w, bbox_bottom,
+                        _p.bbox_left, _p.bbox_top, _p.bbox_right, _p.bbox_bottom))
+                        ds_list_delete(list, i);
+        }
 }

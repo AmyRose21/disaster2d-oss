@@ -1,0 +1,270 @@
+=====================================================================
+v103 — LAS CAJAS SHRINK Y GROW (+ fix de los 5 GM2043 + fix del bit 7
+del escudo electrico + retiro de la pasiva de Metal Amy)
+=====================================================================
+
+PEDIDO (duena, texto tal cual):
+«La caja Shrik y la caja grow basicamente el 1 sirve para poder hacer
+mas pequeño 50 maas pequeño y lla camara see ajustara tambien (osea
+se acercara 50% hacia el personaje osea en si qquue quede a corde y
+sii muere o queda moribundo el efecto acaba en si tambien. por
+contrario (si es surv afecta exe si es exe surv) por 8 seg(la hitbox
+reducira para hacer justicia al tamaño (eso afecta a la hitbox de
+ataque) . y recibira 50% mas de daño.»
+«grow hace lo contrario el que lo tome podra bloquear los ataques
+( solo dda 1 seeg de inmunidad o Iframe) pero cada que bloquee
+reducira 3 seg a su duracion el grow durara 10 seg»
+
+Ademas se completan los pendientes de la sesion anterior: los 5
+warnings GM2043 de net_state_game y la pasiva de recarga doble de
+Metal Amy.
+
+OJO IMPORTANTE: ESTA ENTREGA LLEVA SERVER. Hay que recompilar el
+server (compilar_server.bat o el build de siempre): los TIPOS de
+caja nuevos (5=shrink, 6=grow), los pesos del sorteo y la regla del
+pid del shrink viven en C. Sin recompilar, las cajas nuevas
+simplemente no salen (un server viejo jamas sortea tipos 5/6 — es
+seguro mezclar, solo que no aparecen).
+
+=====================================================================
+1. LA CAJA SHRINK (tipo 5, spr_shirk_box — sprite de la duena)
+=====================================================================
+
+A quien afecta: AL EQUIPO CONTRARIO DEL QUE LA ROMPE («si es surv
+afecta exe si es exe surv» — viceversa explicita de la duena). OJO:
+esto AMPLIA la regla v74 (el Exe jamas cobra buffs): las 5 cajas de
+buff + la grow siguen igual (Exe las rompe y NO cobra nadie), pero
+el shrink es ANTI-equipo — para eso el server manda el pid REAL del
+rompedor aunque sea el Exe, porque los clientes necesitan SU
+IDENTIDAD para computar el bando contrario. Un Exe que rompe un
+shrink para encoger a los supervivientes es JUEGO LEGAL (asi lo
+pidio). El laser de Tails tambien la puede romper: el rompedor es
+el DUENO del laser (la caja cae al bando contrario de el).
+
+Que hace (8 s, ITEMBOX_SHRINK_TIME):
+ - TAMANO: el personaje se dibuja al 50%. Va por el scr_wss (la
+   escala generica de v72): scr_wss_draw compone el factor de la
+   caja y TODOS los draws (22 personajes + puppet) lo ganan solos.
+   Los PIES quedan plantados (anclaje de siempre de la formula).
+ - CAMARA: la vista se escala al MISMO factor que el personaje
+   («que quede acorde»): el encogido se ve igual de grande en su
+   pantalla y es el MUNDO el que crece. Zoom con lerp suave
+   (~medio segundo de viaje) en obj_camera (Draw_76): vista
+   240x135 encogido / 720x405 agrandado / 480x270 normal.
+ - HITBOX DE ATAQUE: contraida al 50% («hacer justicia al tamaño»),
+   SOLO la de ataque — la del cuerpo no cambia. DOS superficies:
+   (a) un PUPPET atacante encogido: la puerta maestra del contacto
+       (puppet Step) cambia el place_meeting por un rectangulo
+       encogido anclado a los pies y escala TODOS los pads (los de
+       Amy Canon, Sonic, Jinna, Kris, Rouge...).
+   (b) el JUGADOR LOCAL encogido atacando: scr_attack_place_puppets
+       (helper NUEVO en scr_player_hurt.gml) envuelve el
+       instance_place_list de los 22 personajes y filtra los
+       puppets que no tocan el rectangulo encogido.
+ - DANO RECIBIDO: +50% (modificador de la victima, junto al cyber
+   de Sally Canon v82: entero y minimo 1, mismo convenio).
+ - FIN: si MUERE (reset en scr_player_instakill, patron botas v69)
+   o queda MORIBUNDO (Rouge/Kris/Vanilla: guard en el tick de
+   scr_move_basic). En las pantallas ajenas el puppet muerto
+   (estado DEAD) vuelve a su tamaño.
+ - EXCLUYENTE con grow: el que llega ultimo apaga al otro (la
+   camara y la escala no pueden ser las dos cosas a la vez).
+
+Como viaja: CERO paquetes nuevos. Cada cliente recibe el MISMO
+SERVER_BOX_STATE (TCP confiable), computa el bando del rompedor
+(su puppet: isDemonized, que ya incluye al EXE real; fallback
+exeId si aun no tiene puppet) y marca a los puppets del bando
+contrario + a si mismo si corresponde. La marca del puppet es
+VISUAL (el puppet corre su propio countdown en su Step); el dano
++50% lo aplica cada afectado en su propio cliente (patron de
+autoridad de victima de toda la casa).
+
+Limitacion conocida (visual y menor): un cliente que se una a la
+mitad del efecto no vio la rotura de la caja y no vera el tamaño
+chico hasta que expire (8 s maximo). El gameplay no se desincroniza
+porque cada afectado computa lo suyo localmente.
+
+=====================================================================
+2. LA CAJA GROW (tipo 6, spr_grow_box — sprite de la duena)
+=====================================================================
+
+El que la ROMPE crece al 150% por 10 s (ITEMBOX_GROW_TIME). El EXE
+JAMAS la cobra (regla v74 intacta para todos los buffs) y las
+demonizadas cobran igual que con las otras cajas (como siempre).
+
+Que hace:
+ - TAMANO + CAMARA: 1.5x en el personaje, la vista a 720x405 (el
+   mundo se ve mas chico, el personaje igual de grande).
+ - BLOQUEO DE ATAQUES: cada golpe que le entra mientras dura se
+   BLOQUEA ENTERO (familia de pasivas de bloqueo de la casa, junto
+   a la Tower/LMS/Chocola; deterministico ANTES que aleatorio, mismo
+   criterio del parry v90): 1 s de inmunidad
+   (ITEMBOX_GROW_BLOCK_IFRAME, con max() para no acortar una
+   inmunidad vigente) y paga 3 s de duracion
+   (ITEMBOX_GROW_BLOCK_COST). Con 10 s aguanta ~3 bloqueos; al
+   llegar a 0 el siguiente golpe entra limpio. No bloquea los
+   peligros que matan sin dano (el vacio), igual que la Tower.
+ - EXCLUYENTE con shrink (ver arriba).
+ - El bloqueo se ve en todas las pantallas: escudo roto +
+   snd_sally_shieldbreak difundidos (patron Chocola/Tower).
+
+=====================================================================
+3. FIX GM2043 x5 — LOS DEFLECTS DEL v99 NO APLICABAN
+=====================================================================
+
+Diagnostico real de los 5 warnings: net_state_game es UNA sola
+funcion, y otras ramas SUYAS declaran var dir (nap_snowball,
+spawn effect) y var dmg (force damage). En GML los var son
+function-scope y SHADOWEAN la variable de instancia dentro de los
+with() de los deflects v99: los deflects escribian la LOCAL y la
+instancia del proyectil JAMAS recibia el cambio.
+
+Gravedad de cada uno:
+ - FLECHA DE FLEETWAY (el grave): el guard leia la local dmg SIN
+   ASIGNAR (0) -> «0 <= 0» era VERDADERO -> el continue se saltaba
+   TODAS las flechas: el deflect del parry NO APLICABA NUNCA. Y el
+   dmg = 0 (conversion a variante stun) tambien escribia la local.
+ - BOLA DE BLAZE: el sparkle del impacto quedaba del lado malo
+   (dir muerto; cosmético).
+ - BALA DE METAL AMY: asignacion inerte (su Step no lee dir).
+
+FIX: self. fuerza el acceso a la instancia (el patron que la casa
+ya usaba en el TICK del fireball desde v2.9: «self.dir = _dir;»).
+5 sitios: self.dir del fireball, self.dmg+self.dir del bolt,
+self.dir de la bala. Cero cambios de comportamiento mas alla de
+que ahora los deflects FUNCIONAN de verdad.
+
+=====================================================================
+4. FIX DEL BIT 7 — ESCUDO ELECTRICO FALSO (familia del v102)
+=====================================================================
+
+Hallazgo de la auditoria de esta version: el bit 7 del
+CLIENT_PLAYER_DATA esta compartido por SLIME (Chaos EXE) / DJ (FW
+Amy volando) / ELECTROSHIELD (cualquier superviviente con la caja),
+y el receptor lo lee como electroShield para TODOS los personajes.
+Consecuencia REAL en partida: un Chaos en modo slime o una FW Amy
+volando con el DJ dibujaban un ESCUDO ELECTRICO FALSO en su puppet
+en las pantallas ajenas (Draw_0 del puppet, puramente visual — el
+zap y el dano no se ven afectados).
+
+FIX (patron SALLY_CYBER_NET_TAG de v82): bitflags2 — 3 bytes al
+FINAL del paquete [TAG_A, TAG_B, flags] con DOBLE etiqueta (el
+buffer UDP de recepcion es FIJO: un emisor viejo releyeria bytes
+viejos, no -1). El escudo electrico viaja limpio en el bit 0 del
+byte nuevo; el bit 7 SE SIGUE ESCRIBIENDO igual para que los
+clientes viejos no pierdan nada. Emisor v103+ => el byte nuevo
+manda; emisor viejo => cae al bit 7 de siempre. El server ni se
+entera (retransmite los bytes posteriores VERBATIM, Game.c while
+pos < len) — CERO cambios de server para esto.
+
+=====================================================================
+5. PASIVA DE METAL AMY RETIRADA (+ hallazgo Jinna)
+=====================================================================
+
+Pendiente de la sesion anterior: «quitar la reduccion pasiva de
+cooldown de Metal Amy/Jina». Lo que existe en el juego:
+ - METAL AMY si tenia: «DATOS TACTICOS» (v93) — mientras duraba el
+   revelado del escaner, la recarga del dash corria AL DOBLE
+   (dashRecharge += 2). RETIRADA: ahora es siempre +1, revelado o
+   no (scr_metalamy_special, con la nota v103 en la cabecera).
+ - JINNA NO TIENE ninguna pasiva de reduccion de cooldown: su
+   sistema «+2» es scr_jinna_power (PODER por capturas: Amy +2,
+   Sally/Vanilla/Amelia +1 — afecta la FUERZA de la trampa/agarre,
+   no enfriamientos). Si la duena queria que JINNA tambien pierda
+   algo, que diga CUAL (el unico candidato es ese poder por
+   capturas) y va en la proxima.
+
+=====================================================================
+6. CAMARA Y AUDIO (detalles del zoom)
+=====================================================================
+
+ - obj_camera gana vw/vh (tamaño ACTUAL de la vista, se exponen para
+   el resto del juego) + zoomCur (lerp). El follow, el spectate y el
+   modo target usan vw/vh dinamicos; el clamp de room tambien; la
+   vista JAMAS supera al room (rooms de menu 480x270: ahi no hay
+   zoom out posible y no rompe).
+ - LOS 7 EMITTERS de audio con falloff 700px (itembox, kaf booster,
+   darktower x2, humo YCR, soundemitter, puppet) leian el centro
+   como x+240/y+135 fijos: ahora siguen obj_camera.vw/vh. Es la
+   unica razon por la que esos 6 archivos mas el puppet estan en la
+   lista (1 linea cada uno).
+ - El jumpscare de la Dark Tower escribe view_size en su Draw_64
+   (GUI corre DESPUES del Draw_76 de la camara): durante su susto
+   SU zoom manda (como siempre) y al terminar este bloque lo retoma
+   al frame siguiente. Sin cambios ahi, solo documentado.
+
+=====================================================================
+7. SUITE TD2D (modulo Cajas)
+=====================================================================
+
+El modulo «📦 Cajas» pasa de 4 a 8 filas: ITEMBOX_SHRINK_TIME,
+ITEMBOX_GROW_TIME, ITEMBOX_GROW_BLOCK_IFRAME y
+ITEMBOX_GROW_BLOCK_COST, con sus descripciones y defaults. Las
+escalonas de las 4 de siempre no cambian. Solo cliente: F5 y listo.
+
+=====================================================================
+8. VERIFICACION
+=====================================================================
+
+ - check_v103.py: 153 OK / 0 FAIL (GM2043 x5, macros, sprites+registro
+   .yyp+resource_order, logica de equipos, daño, bloqueo, helper,
+   ticks, wss, puppet+puerta maestra+pads, 22/22 sustituciones,
+   camara completa, bitflags2, metal amy, server C con gcc
+   -fsyntax-only limpio, suite, regresion v98-v102, llaves
+   balanceadas en TODOS los GML tocados).
+ - Parcheados al vuelo v103: check_v98b, v98c, v98d, v99, v100, v101,
+   v102 (cadenas de estado de arbol + el formato de la regla de
+   botas en v98d). Todos 0 FAIL de nuevo.
+ - check_v99 aserto del dmg del bolt parcheado al vuelo (self.dmg).
+ - v97/v98/v98_pass2 ya venian fallando en el HEAD ANTES de esta
+   entrega (verificado con git stash: mismos FAILs en arbol limpio
+   — el drift de los enums 195->197, la tabla del pool v100 y
+   KRIS_LV_XP_NORMAL 3 son de los commits «ewe» de la duena);
+   v99+ los reemplaza. No se tocan: mismo estado que en la sesion
+   anterior.
+
+=====================================================================
+9. ARCHIVOS (54 modificados + 2 nuevos)
+=====================================================================
+
+CLIENTE GML (core): net_state_game (GM2043 x5 + macros + sprites +
+equipos), scr_player_hurt (daño shrink + bloqueo grow + helper +
+resets de muerte), scr_move_basic (ticks + moribunda), scr_wss
+(factor de tamaño), net_packets + net_udpprocess + obj_netclient/
+Step_2 (bitflags2), scr_metalamy_special (pasiva fuera).
+
+CLIENTE GML (22 personajes): el instance_place_list de cada uno
+envuelto en scr_attack_place_puppets (1 linea cada uno — el
+filtro vive SOLO en el helper).
+
+CLIENTE GML (camara/audio): obj_camera Create+Draw_76 (zoom),
+puppet Create (defaults) + Step (tick + puerta maestra + centro
+audio), obj_itembox/darktower_tailsdoll/darktower_sisi/
+ycr_smokearea/soundemitter/kaf_speedboobster (centro de audio).
+
+SERVER C: include/entities/ItemBox.h (tipos 5/6 + regla documentada)
+y entities/ItemBoxMap.c (pesos 30/17/13/12/13/7/8 + pid real del
+rompedor en shrink + regla de laser). RECOMPILAR.
+
+CHECKS: los 7 que esta entrega toca estan parcheados al vuelo v103 y
+todos vuelven a 0 FAIL (check_v98b 56, v98c 18, v98d 43, v99 64, v100
+34, v101 28, v102 51 — y check_v103 153). v97/v98/v98_pass2 ya venian
+fallando en el HEAD limpio ANTES de esta entrega (drift de los commits
+«ewe»: enums 197, tabla del pool v100, KRIS_LV_XP_NORMAL 3) — no se
+tocan (verificado con git stash).
+
+TOOLS/DOCS: Suite_TD2D.html (modulo Cajas x8), los 7 checks parcheados
+(v98b/v98c/v98d/v99/v100/v101/v102), check_v103 + LEEME_V103 (nuevos),
+worklog/CACHE/LEARNING (memoria de siempre, van SIEMPRE en el zip).
+
+TOTAL: 54 modificados (43 de juego/server — incl. el comentario de
+tipos del Create del itembox — + Suite + 7 checks + 3 de memoria) + 2
+nuevos.
+
+BALANCE (donde tocar):
+ - Rareza de las cajas nuevas: ItemBoxMap.c itembox_roll_type
+   (hoy shrink 7% / grow 8% — las que cambian el rumbo, mas raras).
+ - Duraciones: el Suite o las macros ITEMBOX_*_TIME.
+ - Escalas/factores: ITEMBOX_SHRINK_SIZE/HITBOX/DMG_TAKEN y
+   ITEMBOX_GROW_SIZE (macros de net_state_game).
+=====================================================================

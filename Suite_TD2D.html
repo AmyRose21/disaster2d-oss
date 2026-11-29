@@ -1431,7 +1431,7 @@ body{display:flex !important;flex-direction:row !important;overflow:hidden !impo
         <button id="boxes-undo">Deshacer último</button>
       </div>
     </section>
-    <section class="note"><b>Qué toca:</b> solo las 4 macros <code>ITEMBOX_*_TIME</code> de <code>scripts/net_state_game/net_state_game.gml</code> (el formato <code>(60 * N)</code> = N segundos). Es <b>solo cliente</b>: recompila el juego (F5) y listo — sin recompilar el server, sin tocar paquetes.</section>
+    <section class="note"><b>Qué toca:</b> las macros <code>ITEMBOX_*_TIME</code> y las dos del bloqueo del grow (<code>ITEMBOX_GROW_BLOCK_*</code>) de <code>scripts/net_state_game/net_state_game.gml</code> (el formato <code>(60 * N)</code> = N segundos). Es <b>solo cliente</b>: recompila el juego (F5) y listo — sin recompilar el server para las duraciones (los TIPOS nuevos shrink/grow sí viajaron con el server v103, pero estas macros son puramente del cliente).</section>
     <section class="note"><b>Invencibilidad:</b> usa el mismo timer de los i-frames del golpe (<code>hurttime</code>): esta macro solo cambia el valor que da <b>la caja</b>, el golpe normal conserva su propio 1 s. <b>Botas:</b> Power Sneakers con control total (tope +3, aceleración ×1.5) — no la carrera forzada del monitor de Kind &amp; Fair. <b>Escudo:</b> el de Sally (5 s) absorbe un golpe. <b>Eléctrico:</b> el de Eggman +1 s (2.5 s) y electrocuta a quien te golpee.</section>
     <section class="note">Nada se toca hasta que pulsas <b>Escribir</b>: antes verás el antes/después exacto, y siempre queda copia en <code>_backups_animeditor/</code> con botón de deshacer.</section>
   </aside>
@@ -15008,7 +15008,7 @@ const esc = T.esc, toast = T.toast;
 
 const BOX_REL = 'scripts/net_state_game/net_state_game.gml';
 
-// Definición de las 4 recompensas (orden = orden del switch(_type)).
+// Definición de las recompensas (orden = orden del switch(_type); v103: + shrink, grow y las 2 del bloqueo).
 const BOX_ITEMS = [
   { name: 'ITEMBOX_SHIELD_TIME',  label: '🛡 Escudo (Sally)',       icon: '🛡',
     desc: 'absorbe UN golpe (el de Sally): mientras esté activo no te daña nada. Al romperse te deja 1 s extra de invulnerabilidad.',
@@ -15021,7 +15021,19 @@ const BOX_ITEMS = [
     mins: 0.5, max: 30, def: 2.5 },
   { name: 'ITEMBOX_BOOTS_TIME',   label: '👟 Botas de velocidad',  icon: '👟',
     desc: 'Power Sneakers clásico: tope de carrera +3 y aceleración ×1.5 con CONTROL TOTAL (tú frenas cuando quieres). Con la música propia (snd_speedboost) mientras dura.',
-    mins: 1, max: 60, def: 8 }
+    mins: 1, max: 60, def: 8 },
+  { name: 'ITEMBOX_SHRINK_TIME',  label: '🔎 Encoger (equipo rival)', icon: '🔎',
+    desc: 'la caja del EQUIPO CONTRARIO: los encoge al 50% durante estos segundos. Reciben +50% de daño, su hitbox de ataque se contrae y su cámara se acerca acorde. Acaba si mueren o quedan moribundos. El equipo lo decide QUIEN rompe la caja (al revés que las demás).',
+    mins: 1, max: 30, def: 8 },
+  { name: 'ITEMBOX_GROW_TIME',    label: '⭕ Agrandar',            icon: '⭕',
+    desc: 'te hace 150% de tamaño y cada golpe que te entra se BLOQUEA entero (con inmunidad de 1 s, costo 3 s por bloqueo). El EXE jamás la cobra (regla v73). Tu cámara se aleja acorde.',
+    mins: 1, max: 60, def: 10 },
+  { name: 'ITEMBOX_GROW_BLOCK_IFRAME', label: '⭕ Bloqueo: inmunidad', icon: '🛡',
+    desc: 'los i-frames que te da CADA bloqueo del grow (1 s de fábrica).',
+    mins: 0.25, max: 5, def: 1 },
+  { name: 'ITEMBOX_GROW_BLOCK_COST', label: '⭕ Bloqueo: costo',   icon: '⏱',
+    desc: 'segundos de grow que se GASTAN con cada bloqueo (3 s de fábrica: 10 s = ~3 bloqueos).',
+    mins: 0.5, max: 10, def: 3 }
 ];
 
 const Bx = { ready: false, orig: null, work: null };

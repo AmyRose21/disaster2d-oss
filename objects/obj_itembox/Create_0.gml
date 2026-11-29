@@ -7,7 +7,7 @@
 // spawners v64 nacen APOYADOS (y = top del suelo - 30): la caida es un
 // micro-descenso de cortesia, pero nunca vuelve a ver una caja flotando.
 nid = 0;
-type = 0;          // ITEMTYPE_* (0=ring,1=shield,2=invinc,3=lightning,4=boots)
+type = 0;          // ITEMTYPE_* (0=ring,1=shield,2=invinc,3=lightning,4=boots; v103: 5=shrink,6=grow)
 isBroken = false;
 grounded = false; // v63: false = cayendo (el Step la apoya y clava)
 vspd = 0;         // v63: velocidad de caida (gravedad 0.2 de la casa)

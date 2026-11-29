@@ -555,6 +555,25 @@
       — cada caja invulnerable SIEMPRE reinicia al maximo. Los cases
       1/3/4 (escudo/electrico/botas) CONSERVAN su guard !ya-activo
       (semantica intencional de la casa: no apilan ni refrescan).
+  (C) v103 (SHRINK/GROW — 2026-11-29, ver changelog y
+      LEEME_V103_SHRINK_Y_GROW.txt): tipos 5 (shrink, spr_shirk_box)
+      y 6 (grow, spr_grow_box). SHRINK = ANTI-equipo (equipo contrario
+      del rompedor, "viceversa" de la duena: el server manda el pid
+      REAL aunque rompa el Exe — ojo, EXCEPCION a la regla v74-A que
+      sigue intacta para buffs/grow); pesos nuevos 30/17/13/12/13/7/8
+      (itembox_roll_type, ItemBoxMap.c). Macros nuevas en
+      net_state_game: ITEMBOX_SHRINK_TIME/SIZE/HITBOX/DMG_TAKEN y
+      ITEMBOX_GROW_TIME/SIZE/BLOCK_IFRAME/BLOCK_COST (el Suite las
+      edita, modulo Cajas ahora 8 filas). Escala via scr_wss_draw
+      (factor compuesto), camara via obj_camera.vw/vh (los 7 emitters
+      de audio siguen el centro), hitbox de ataque via la puerta
+      maestra del puppet (rectangulo a pies + pads escalados por
+      _shkAtkF) + scr_attack_place_puppets (helper en
+      scr_player_hurt.gml; el instance_place_list identico de los 22
+      personajes ahora lo llama), dano via modificador de victima,
+      bloqueo grow via familia de pasivas, timers tickeados en
+      scr_move_basic (fin por moribunda) + instakill (fin por muerte)
+      + puppet Step (tick visual + DEAD). EXCLUYENTES entre si.
 
 ### 3.5 Killers NPC / eventos de mapa (NO son el jugador EXE)
 - obj_exeller (+ obj_exeller_clone = CLONES del exe: atacan y NO son
@@ -1489,6 +1508,21 @@ y las pistas nuevas de 20-28s se cortaban).
     effect la reenvia a todos y se multiplica por cliente).
 
 ## 9. PENDIENTES / esperando al usuario
+- v103 (SHRINK/GROW + GM2043 + BIT 7 + METAL AMY): pendiente PROBAR en
+  partida real (RECOMPILAR el server OBLIGATORIO: tipos 5/6 + pesos +
+  regla pid shrink en C). Guion: (1) caja shrink rota por un survivor
+  -> el EXE (y demonizados) se ven al 50% en TODAS las pantallas y SU
+  camara se acerca; el EXE recibe +50% de dano y su golpe no alcanza
+  de lejos (probar contra un survivor pegado y a 3/4 de cuerpo); (2)
+  el EXE rompe un shrink -> los SURVIVORS encogen (viceversa de la
+  duena); (3) caja grow: el rompedor crece, cada golpe que le entra
+  se niega con destello de escudo y su duracion baja de a 3 s (~3
+  bloqueos con 10 s); el EXE la rompe y NO crece (v74); (4) parry de
+  Sonic a una FLECHA DEMONIZADA de Fleetway: ahora SI vuelve cian en
+  variante stun (el GM2043 la habia muerto); (5) Chaos en slime o FW
+  Amy volando: SIN escudo electrico falso; una caja electrica
+  recogida por FW Amy volando: escudo real visible en ambas. Ver
+  LEEME_V103_SHRINK_Y_GROW.txt.
 - relay-v1.3: pendiente PRUEBA REAL CON JUGADOR EXTERNO por el relay.
   Setup listo: server v1.3 + cliente con DLL portfix IP:PUERTO +
   anticheat:false CONFIRMADO arrancando partidas. Solo falta: alguien
@@ -1570,6 +1604,54 @@ y las pistas nuevas de 20-28s se cortaban).
   Delivered first as "v81" by this session and relabelled: the v81 label
   belongs to the claims delivery.
 ## 11. CHANGELOG DEL CACHE
+- 2026-11-29 (v103 — CAJAS SHRINK/GROW + GM2043 + BIT 7 + METAL AMY):
+  pedido de la duena: caja SHRINK (encoge al EQUIPO CONTRARIO del
+  rompedor 8 s: 50% de tamano, camara al mismo factor "que quede
+  acorde", hitbox de ATAQUE al 50%, +50% de dano recibido, acaba si
+  muere/queda moribunda) y caja GROW (el rompedor al 150% por 10 s,
+  bloquea cada golpe con 1 s de iframe pagando 3 s de duracion).
+  SPRITES de la duena ya commiteados (spr_shirk_box/spr_grow_box,
+  verificado .yyp + resource_order). SHRINK amplia la regla v74: es
+  ANTI-equipo ("si es surv afecta exe si es exe surv") -> el server
+  manda el pid REAL del rompedor aunque sea el Exe (los clientes
+  computan el bando contrario con el; el veto v74 intacto para los 5
+  buffs + grow). CERO protocolo nuevo: todo deriva del SERVER_BOX_STATE
+  (bando del rompedor via puppet master_id->isDemonized, fallback
+  exeId). TAMANO via scr_wss_draw (factor compuesto: los 22 Draws +
+  puppet lo ganan sin editar un solo draw; identidad bit-a-bit
+  preservada). CAMARA: obj_camera gana vw/vh + zoomCur con lerp
+  (240x135/720x405/480x270, jamas mayor que el room) y los 7 emitters
+  de audio siguen el centro dinamico. HITBOX de ataque en las DOS
+  superficies: puerta maestra del puppet Step (rectangulo anclado a
+  pies + TODOS los pads escalados por _shkAtkF, incluidos los de Amy
+  Canon) y scr_attack_place_puppets (helper NUEVO en scr_player_hurt)
+  envolviendo el instance_place_list identico de los 22 personajes.
+  Dano +50% = modificador de victima junto al cyber v82. Fin por
+  muerte (instakill, patron botas v69) o moribunda (tick de
+  scr_move_basic con guard variable_instance_exists). GROW = familia
+  de pasivas de bloqueo (deterministico antes que la Tower aleatoria,
+  criterio v90), FX shieldbreak difundido. GM2043 x5: los deflects
+  v99 NO aplicaban (var dir/var dmg de OTRAS ramas de la misma funcion
+  net_state_game shadoweaban las variables de instancia dentro de los
+  with(); el guard del bolt leia la local dmg SIN ASIGNAR -> 0<=0
+  saltaba todas las flechas) -> self. (patron del tick del fireball
+  v2.9). BIT 7: SLIME/DJ/ELECTROSHIELD comparten bit 7 y el receptor
+  lo lee como electroShield para TODOS -> un Chaos en slime o una FW
+  Amy volando dibujaban un ESCUDO FALSO (visual) -> bitflags2 = 3
+  bytes al final [173, 211, flags] (patron v82: buffer UDP FIJO relee
+  bytes viejos, por eso doble etiqueta; el bit 7 se sigue escribiendo
+  para clientes viejos; server relay VERBATIM, 0 cambios C para esto).
+  METAL AMY: pasiva DATOS TACTICOS (v93, recarga doble del dash en
+  scan) RETIRADA; Jinna NO tiene pasiva de cooldown (su +2 es el
+  PODER por capturas scr_jinna_power — duena decidira si era otra
+  cosa). SERVER: ItemBox.h tipos 5/6 + ItemBoxMap pesos
+  30/17/13/12/13/7/8 + regla pid shrink -> RECOMPILAR. SUITE: modulo
+  Cajas 4 -> 8 filas. check_v103.py 153 OK/0 FAIL; parcheados al
+  vuelo v98b/c/d, v99, v100, v101, v102 (cadenas de arbol + formato
+  botas v98d + self.dmg en v99). v97/v98/v98_pass2 ya fallaban en HEAD
+  limpio ANTES de v103 (drift de commits "ewe": enums 197 del v102,
+  tabla pool v100, KRIS_LV_XP_NORMAL 3) — verificado con git stash,
+  no se tocan (v99+ los reemplaza).
 - 2026-11-28 (v102 — AUDITORIA DE ESCUDOS): pedido de la duena «aver
   que otro bug hay en el juego con los escudos y eso... no quiero mas
   sorpresas». Auditoria completa de todos los caminos de

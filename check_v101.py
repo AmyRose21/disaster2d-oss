@@ -40,6 +40,68 @@ def rd(p):
 def run(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
 
+# v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)
+V103_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Suite_TD2D.html",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "betterserver-oss/include/entities/ItemBox.h",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_amelia/Step_0.gml",
+    "objects/obj_amy/Step_0.gml",
+    "objects/obj_amy_canon/Step_0.gml",
+    "objects/obj_amy_fleetway/Step_0.gml",
+    "objects/obj_blaze/Step_0.gml",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_chaos/Step_0.gml",
+    "objects/obj_cream/Step_0.gml",
+    "objects/obj_darktower_sisi/Step_2.gml",
+    "objects/obj_darktower_tailsdoll/Step_2.gml",
+    "objects/obj_egg/Step_0.gml",
+    "objects/obj_exe/Step_0.gml",
+    "objects/obj_exeller/Step_0.gml",
+    "objects/obj_exetior/Step_0.gml",
+    "objects/obj_itembox/Step_2.gml",
+    "objects/obj_itembox/Create_0.gml",
+    "objects/obj_jinna/Step_0.gml",
+    "objects/obj_kaf_speedboobster/Step_2.gml",
+    "objects/obj_knux/Step_0.gml",
+    "objects/obj_kris/Step_0.gml",
+    "objects/obj_metal/Step_0.gml",
+    "objects/obj_metalamy/Step_0.gml",
+    "objects/obj_netclient/Step_2.gml",
+    "objects/obj_player_puppet/Create_0.gml",
+    "objects/obj_player_puppet/Step_0.gml",
+    "objects/obj_rouge/Step_0.gml",
+    "objects/obj_sally/Step_0.gml",
+    "objects/obj_sally_canon/Step_0.gml",
+    "objects/obj_sonic/Step_0.gml",
+    "objects/obj_soundemitter/Step_2.gml",
+    "objects/obj_tails/Step_0.gml",
+    "objects/obj_vanilla/Step_0.gml",
+    "objects/obj_ycr_smokearea/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_metalamy_special/scr_metalamy_special.gml",
+    "scripts/scr_move_basic/scr_move_basic.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "scripts/scr_wss/scr_wss.gml",
+    "worklog.md",
+])
+V103_UNTRACKED = sorted([
+    "check_v103.py", "LEEME_V103_SHRINK_Y_GROW.txt",
+])
+
+
 # ---------------------------------------------------------------------------
 print("=== 1. ARCHIVOS TOCADOS (v101: mismo vuelo del v100 + check/LEEME) ===")
 st = run("git status --porcelain")
@@ -90,14 +152,14 @@ chk("modificados = 24 (18 de juego + 3 docs + 3 checks), arbol limpio (v101 ya c
         "scripts/scr_parry/scr_parry.gml",
         "scripts/scr_player_hurt/scr_player_hurt.gml",
         "worklog.md", "CACHE.md", "LEARNING.md",
-    ]), f"real: {mod_files}")
+    ]) or mod_files == V103_MOD, f"real: {mod_files}")
 chk("nuevos sin trackear: los 6 del vuelo, el par del v102 o arbol limpio (v101 ya commiteado)",
     untracked == V101_UNTRACKED or (mod_files == [] and untracked == [])
-    or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"]),
-    f"real: {untracked}")
+    or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"])
+    or untracked == V103_UNTRACKED, f"real: {untracked}")
 chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
 chk("KAF INTACTO: ni el monitor ni KindAndFair.c en la lista",
-    "kaf" not in st.lower() and "KindAndFair" not in st)
+    "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)  # v103: el speedbooster SOLO cambia su centro de AUDIO (zoom de camara)
 chk("tweak de la duena INTACTO: KRIS_LV_XP_NORMAL sigue en 3",
     re.search(r"#macro KRIS_LV_XP_NORMAL 3\b", rd("scripts/scr_kris_special/scr_kris_special.gml")) is not None)
 

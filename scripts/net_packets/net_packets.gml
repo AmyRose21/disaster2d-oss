@@ -503,3 +503,19 @@ enum PacketType
 // la recompensa activa — jamas colisionan. El byte viaja tal cual (el server
 // solo interpreta PLAYER_ATTACKING).
 #macro PLAYER_ELECTROSHIELD 1 << 7
+
+// v103 — bitflags2 del CLIENT_PLAYER_DATA: 3 bytes al FINAL del paquete
+// [PLAYER2_NET_TAG_A, PLAYER2_NET_TAG_B, flags], patron EXACTO del
+// SALLY_CYBER_NET_TAG de v82 (el buffer de recepcion UDP es FIJO: un
+// emisor viejo NO manda estos bytes y el lector releyeria bytes VIEJOS,
+// no -1 — por eso la doble etiqueta). POR QUE: el bit 7 esta compartido
+// por SLIME (Chaos EXE) / DJ (FW Amy volando) / ELECTROSHIELD (cualquier
+// superviviente con la caja) y el lector lo interpreta como
+// electroShield para TODOS los personajes: un Chaos en slime o una FW
+// Amy volando dibujaban un ESCUDO ELECTRICO FALSO en su puppet en las
+// pantallas ajenas (v103 lo encontro auditando la familia de escudos).
+// El bit 7 SIGUE llevando el electroshield (compatibilidad con clientes
+// viejos); un cliente v103+ con etiqueta valida lee SOLO este byte.
+#macro PLAYER2_NET_TAG_A 173
+#macro PLAYER2_NET_TAG_B 211
+#macro PLAYER2_ELECTROSHIELD 1 << 0

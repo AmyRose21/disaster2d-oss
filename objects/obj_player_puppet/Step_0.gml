@@ -224,9 +224,37 @@ if(character == CHARACTER_AMELIA)
                 lunaGraceCd--;
 }
 
-var gain = 1.0 - (min(distance_to_point(obj_camera.x + 240, obj_camera.y + 135), 700) / 700.0);
+var gain = 1.0 - (min(distance_to_point(obj_camera.x + obj_camera.vw * 0.5, obj_camera.y + obj_camera.vh * 0.5), 700) / 700.0);
+// (v103: el centro de la camara ya no es +240/+135 fijos — con el zoom de
+// las cajas shrink/grow la vista mide vw x vh y el centro es su mitad;
+// obj_camera.vw/vh se setean en su Create y su Draw los actualiza cada
+// frame, misma referencia obj_camera.x de siempre.)
 audio_emitter_position(emitter, x, y, 0);
 audio_emitter_gain(emitter, gain);
+
+// v103 (CAJAS SHRINK/GROW) — tick remoto de los dos tamaños (solo la
+// parte VISUAL del puppet; el dano/bloqueo/camara corren en el cliente
+// del afectado, cada cliente es la autoridad de su propio jugador). El
+// valor lo fija el handler de SERVER_BOX_STATE (equipo contrario del
+// rompedor / el rompedor del grow). DEAD = "si muere el efecto acaba":
+// el muerto/demonizado vuelve a su tamaño (la moribunda es LOCAL: no
+// viaja — el server jamas se entera; el afectado la corta en su propio
+// cliente via scr_move_basic).
+if(variable_instance_exists(id, "shrinkTimer") && shrinkTimer > 0)
+{
+        if(state == DEAD)
+                shrinkTimer = 0;
+        else
+                shrinkTimer--;
+}
+
+if(variable_instance_exists(id, "growTimer") && growTimer > 0)
+{
+        if(state == DEAD)
+                growTimer = 0;
+        else
+                growTimer--;
+}
 
 if(!instance_exists(global.player))
         return;
@@ -263,17 +291,39 @@ if(variable_instance_exists(id, "krisSlowCountdown") && krisSlowCountdown > 0)
 if((character == CHARACTER_AMY || character == CHARACTER_AMY_CANON) && state == AMY_HJUMP && image_index < 3)
         isAttacking = true;
 
+// v103 (CAJA SHRINK) — factor de alcance de ESTE puppet como ATACANTE:
+// encogido, su hitbox de ataque se contrae (pedido de la duena: "la
+// hitbox reducira para hacer justicia al tamano — eso afecta a la hitbox
+// de ataque"). Se calcula ARRIBA de todos los pads para escalarlos
+// TODOS por igual (los dos de Amy Canon de aqui abajo incluidos). El
+// contacto base (place_meeting del gate de abajo) se cambia por el
+// rectangulo encojido _shkHit cuando aplica, anclado a los PIES igual
+// que dibuja el scr_wss. El camino inverso (el jugador LOCAL encojido
+// atacando puppets) lo filtra scr_attack_place_puppets en los 22
+// personajes (scr_player_hurt.gml).
+var _shkAtkF = 1;
+var _shkHit = false;
+if(variable_instance_exists(id, "shrinkTimer") && shrinkTimer > 0)
+{
+        _shkAtkF = ITEMBOX_SHRINK_HITBOX;
+        var _shw = (bbox_right - bbox_left) * ITEMBOX_SHRINK_HITBOX * 0.5;
+        var _shh = (bbox_bottom - bbox_top) * ITEMBOX_SHRINK_HITBOX;
+        var _shcx = (bbox_left + bbox_right) * 0.5;
+        _shkHit = rectangle_overlap(_shcx - _shw, bbox_bottom - _shh, _shcx + _shw, bbox_bottom,
+                global.player.bbox_left, global.player.bbox_top, global.player.bbox_right, global.player.bbox_bottom);
+}
+
 // IMPULSO AEREO DE AMY CANON (habilidad 2, tecla X): el stuneo al killer
 // le entra hasta ~5px de distancia (distance_to_object mide entre
 // bounding boxes), asi el dash lo caza aunque el roce sea minimo: la
 // hitbox efectiva queda ~20% mas grande (AMY_CANON_TAROTDASH_HITBOX_PAD).
-var _acTarotPad = (character == CHARACTER_AMY_CANON && state == AMY_CANON_TAROTDASH && distance_to_object(global.player) <= AMY_CANON_TAROTDASH_HITBOX_PAD);
+var _acTarotPad = (character == CHARACTER_AMY_CANON && state == AMY_CANON_TAROTDASH && distance_to_object(global.player) <= AMY_CANON_TAROTDASH_HITBOX_PAD * _shkAtkF);
 
 // SALTO DE MARTILLO DE AMY CANON (Abajo+Z): mismo pad para el swing
 // (frames 0-2 del HJUMP, los mismos en los que el hack de arriba pone
 // isAttacking en true). AMY_CANON_HJUMP y AMY_HJUMP valen lo mismo
 // (BALANCING+2), asi que el hack de la Amy original ya la cubre.
-var _acHJPad = (character == CHARACTER_AMY_CANON && state == AMY_CANON_HJUMP && image_index < 3 && distance_to_object(global.player) <= AMY_CANON_HJUMP_HITBOX_PAD);
+var _acHJPad = (character == CHARACTER_AMY_CANON && state == AMY_CANON_HJUMP && image_index < 3 && distance_to_object(global.player) <= AMY_CANON_HJUMP_HITBOX_PAD * _shkAtkF);
 
 // ATAQUE DE SONIC: hitbox de stuneo ampliada segun la variante del
 // golpe: en el AIRE es 30% mas grande (SONIC_ATTACK_AIRE_PAD) y en
@@ -358,7 +408,7 @@ var _rougeKickPad = 0;
 if(character == CHARACTER_ROUGE && isAttacking && state == ROUGE_KICK)
         _rougeKickPad = ceil((bbox_right - bbox_left) * ROUGE_KICK_HITBOX_PCT);
 
-if(place_meeting(x, y, global.player) || _acTarotPad || _acHJPad || (_sonicPad > 0 && distance_to_object(global.player) <= _sonicPad) || (_amyFuerzaPad > 0 && distance_to_object(global.player) <= _amyFuerzaPad) || (_scKickPad > 0 && distance_to_object(global.player) <= _scKickPad) || (_jinnaPad > 0 && distance_to_object(global.player) <= _jinnaPad) || (_krisPad > 0 && distance_to_object(global.player) <= _krisPad) || (_rougeKickPad > 0 && distance_to_object(global.player) <= _rougeKickPad))
+if((_shkHit || (_shkAtkF == 1 && place_meeting(x, y, global.player))) || _acTarotPad || _acHJPad || (_sonicPad > 0 && distance_to_object(global.player) <= _sonicPad * _shkAtkF) || (_amyFuerzaPad > 0 && distance_to_object(global.player) <= _amyFuerzaPad * _shkAtkF) || (_scKickPad > 0 && distance_to_object(global.player) <= _scKickPad * _shkAtkF) || (_jinnaPad > 0 && distance_to_object(global.player) <= _jinnaPad * _shkAtkF) || (_krisPad > 0 && distance_to_object(global.player) <= _krisPad * _shkAtkF) || (_rougeKickPad > 0 && distance_to_object(global.player) <= _rougeKickPad * _shkAtkF))
 {
         // v5.0 LMS + FIX DJ (v2.15 arrastrado): este bloque de stun/contacto
         // exige isAttacking, pero (a) el DJ de Fleetway Amy NUNCA manda ese

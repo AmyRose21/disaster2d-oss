@@ -34,6 +34,32 @@
 // inmunidad vigente.
 #macro ITEMBOX_SHIELD_BREAK_INVULN (60 * 4)
 
+// v103 (CAJAS SHRINK/GROW — pedido de la dueña): dos tipos nuevos de caja.
+// SHRINK (tipo 5, spr_shirk_box): ENCOGE al 50% al EQUIPO CONTRARIO del
+// que la rompe ("si es surv afecta exe si es exe surv" — viceversa
+// explicita de la dueña, incluso el EXE puede romperla para encoger a los
+// supervivientes; por eso el server NO pone pid 0 en este tipo). 8 s:
+// cámara 50% más cerca ("que quede acorde": el personaje se ve igual de
+// grande y el mundo más grande), hitbox de ATAQUE contraída al 50% (solo
+// el alcance de sus ataques: la hitbox de CUERPO no cambia) y +50% de
+// daño recibido. Termina si el personaje muere o queda moribundo.
+// GROW (tipo 6, spr_grow_box): el que la rompe crece al 150% por 10 s
+// (el EXE jamás la cobra: regla v73) y BLOQUEA ataques: cada golpe que
+// le entra se niega entero, le da 1 s de inmunidad y le cuesta 3 s de
+// duración. La cámara se aleja acorde. SHRINK y GROW son EXCLUYENTES:
+// el que llega último apaga al anterior (la cámara y la escala no
+// pueden ser las dos cosas a la vez).
+// Mismas convenciones de la casa: macros al nivel del archivo, formato
+// (60 * N) = segundos para las duraciones (el Suite las edita igual).
+#macro ITEMBOX_SHRINK_TIME (60 * 8)
+#macro ITEMBOX_SHRINK_SIZE 0.5     // escala visual del encogido
+#macro ITEMBOX_SHRINK_HITBOX 0.5   // la hitbox de ATAQUE se contrae a esta fracción
+#macro ITEMBOX_SHRINK_DMG_TAKEN 1.5 // multiplicador del daño RECIBIDO mientras encogido
+#macro ITEMBOX_GROW_TIME (60 * 10)
+#macro ITEMBOX_GROW_SIZE 1.5       // escala visual del agrandado
+#macro ITEMBOX_GROW_BLOCK_IFRAME (60 * 1)  // inmunidad por bloqueo del grow
+#macro ITEMBOX_GROW_BLOCK_COST (60 * 3)    // duración que paga cada bloqueo
+
 function net_send_palette()
 {
         var pak = cpacket_tcp(PacketType.CLIENT_PLAYER_PALETTE, true);
@@ -256,7 +282,13 @@ function net_state_game(rbuff, nps, isPasstrough)
                                         if(nid != _fnid || isBreaking)
                                                 continue;
 
-                                        dir = _fddir;
+                                        // v103 (fix GM2043): 'dir' desnudo escribía la
+                                        // LOCAL var de net_state_game (declarada en otras
+                                        // ramas de esta misma función: L2740/L3641) y la
+                                        // instancia JAMÁS recibía el volteo. self. fuerza el
+                                        // acceso a la variable de INSTANCIA (mismo patrón
+                                        // del tick de abajo, L290).
+                                        self.dir = _fddir;
                                         image_xscale = _fddir;
                                         deflected = true; // viaja anti-exe: aturde al bando del killer
                                         exeFire = false;
@@ -346,12 +378,20 @@ function net_state_game(rbuff, nps, isPasstrough)
 
                                 with(obj_fw_bolt)
                                 {
-                                        if(fwId != _fwid || isBreaking || isStuck || dmg <= 0)
+                                        // v103 (fix GM2043): 'dmg' y 'dir' desudos leían
+                                        // LOCALS de net_state_game (declaradas en otras
+                                        // ramas: var dmg L3781 / var dir L2740+L3641):
+                                        // el dmg<=0 comparaba una local SIN ASIGNAR (0)
+                                        // -> 0<=0 era TRUE -> el continue SALTA TODAS las
+                                        // flechas: el deflect del v99 NUNCA aplicaba (y
+                                        // sin el fix, el dmg=0 de la conversión a variante
+                                        // stun también escribía la local). self. = instancia.
+                                        if(fwId != _fwid || isBreaking || isStuck || self.dmg <= 0)
                                                 continue;
 
-                                        dir = _fwddir;
+                                        self.dir = _fwddir;
                                         image_xscale = _fwddir;
-                                        dmg = 0; // la variante anti-exe: aturde al killer (la misma de una Fleetway superviviente)
+                                        self.dmg = 0; // la variante anti-exe: aturde al killer (la misma de una Fleetway superviviente)
                                         image_blend = SONIC_PB_COLOR; // cian: devuelta, patron del laser de Tails
                                 }
                         }
@@ -1033,7 +1073,10 @@ function net_state_game(rbuff, nps, isPasstrough)
                                         if(isBreaking)
                                                 continue;
 
-                                        dir = _mddir;
+                                        // v103 (fix GM2043): mismo shadowing de 'dir' que
+                                        // el fireball de arriba (var dir de esta función):
+                                        // la bala nunca veía el volteo. self. = instancia.
+                                        self.dir = _mddir;
                                         image_xscale = _mddir;
                                         image_blend = SONIC_PB_COLOR; // cian: devuelta, patron del laser de Tails
                                         deflected = true; // al volver aturde al killer y atraviesa a los aliados
@@ -2473,6 +2516,9 @@ function net_state_game(rbuff, nps, isPasstrough)
                                         case 2: _inst.sprite_index = spr_invincibility_box; break;
                                         case 3: _inst.sprite_index = spr_lightning_shield_box; break;
                                         case 4: _inst.sprite_index = spr_speedboots_box; break;
+                                        // v103: tipos nuevos (sprites subidos por la dueña)
+                                        case 5: _inst.sprite_index = spr_shirk_box; break;
+                                        case 6: _inst.sprite_index = spr_grow_box; break;
                                 }
                         }
                         else if(_state == 4)
@@ -2575,6 +2621,82 @@ function net_state_game(rbuff, nps, isPasstrough)
                                 
                                 if(!instance_exists(global.player))
                                         break;
+                                
+                                // =================================================
+                                // v103 — SHRINK (tipo 5): la caja del EQUIPO CONTRARIO.
+                                // Corre ARRIBA del gate de pid (el jugador afectado
+                                // NO es quien rompio: es el bando contrario al rompedor,
+                                // y tambien ARRIBA del guard EXE v75 — el EXE puede ser
+                                // OBJETIVO legitimo del shrink, solo no cobra buffs).
+                                // CERO protocolo nuevo: cada cliente deriva del MISMO
+                                // broadcast (TCP confiable) los afectados — bando propio
+                                // (CHARACTER_EXE o revivalTimes >= 2) vs bando del
+                                // rompedor (su puppet: isDemonized se computa en el Step
+                                // de cada puppet; fallback exeId si aun no tiene puppet)
+                                // y marca los puppets del bando contrario para que
+                                // TODOS vean el tamaño en su pantalla.
+                                // =================================================
+                                if(_type == 5)
+                                {
+                                        var _myExeSide = (global.character == CHARACTER_EXE || global.player.revivalTimes >= 2);
+                                        var _brkExeSide = _myExeSide;
+                                        
+                                        if(obj_netclient.nid != _pid)
+                                        {
+                                                _brkExeSide = -1;
+                                                
+                                                with(obj_player_puppet)
+                                                {
+                                                        if(master_id == _pid)
+                                                        {
+                                                                _brkExeSide = isDemonized;
+                                                                break;
+                                                        }
+                                                }
+                                                
+                                                if(_brkExeSide == -1)
+                                                        _brkExeSide = (_pid == obj_netclient.exeId);
+                                        }
+                                        
+                                        // marcar los puppets del bando contrario (visual)
+                                        with(obj_player_puppet)
+                                        {
+                                                if(isDemonized != _brkExeSide)
+                                                {
+                                                        shrinkTimer = ITEMBOX_SHRINK_TIME;
+                                                        growTimer = 0; // excluyentes: el ultimo estado manda
+                                                }
+                                        }
+                                        
+                                        // y a MI, si mi bando es el contrario
+                                        if(_myExeSide != _brkExeSide)
+                                        {
+                                                global.player.shrinkTimer = ITEMBOX_SHRINK_TIME;
+                                                global.player.growTimer = 0;
+                                                audio_play_sound(snd_electroshock, 0, false);
+                                        }
+                                        
+                                        break;
+                                }
+                                
+                                // =================================================
+                                // v103 — GROW (tipo 6): marca el puppet del rompedor en
+                                // TODAS las pantallas (visual) ANTES del gate de pid.
+                                // El cobro local del buff sigue el camino normal de
+                                // siempre (pid match + guard EXE v73 + case 6 abajo).
+                                // =================================================
+                                if(_type == 6)
+                                {
+                                        with(obj_player_puppet)
+                                        {
+                                                if(master_id == _pid)
+                                                {
+                                                        growTimer = ITEMBOX_GROW_TIME;
+                                                        shrinkTimer = 0;
+                                                        break;
+                                                }
+                                        }
+                                }
                                 
                                 if(obj_netclient.nid != _pid)
                                         break;
@@ -2697,6 +2819,20 @@ function net_state_game(rbuff, nps, isPasstrough)
                                                         // para ITEMBOX_BOOTS_TIME: se apaga al expirar.
                                                         audio_play_sound(snd_speedboost, 0, true);
                                                         scr_music_duck();
+                                                }
+                                                break;
+                                        
+                                        case 6: // v103 — AGRANDARSE (el rompedor crece y BLOQUEA ataques)
+                                                // Mismo guard "no apilar" de los cases 1/3/4 (semantica
+                                                // de la casa): una 2.a caja grow con una vigente NO
+                                                // refresca ni apila. El bloqueo de golpes lo aplica
+                                                // scr_player_hurt (familia de pasivas de bloqueo) y
+                                                // cada bloqueo paga ITEMBOX_GROW_BLOCK_COST.
+                                                if(!variable_instance_exists(global.player, "growTimer") || global.player.growTimer <= 0)
+                                                {
+                                                        global.player.growTimer = ITEMBOX_GROW_TIME;
+                                                        global.player.shrinkTimer = 0; // excluyentes
+                                                        audio_play_sound(snd_spring, 0, false);
                                                 }
                                                 break;
                                 }

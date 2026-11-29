@@ -24,5 +24,21 @@ view_camera[0] = camera_create_view(0, 0, 480, 270);
 view_enabled[0] = true;
 view_visible[0] = true;
 
+// v103 (CAJAS SHRINK/GROW) — ZOOM DE LA CAJA: mientras el jugador local
+// esta ENCOGIDO/AGRANDADO, la vista se escala AL MISMO FACTOR que su
+// personaje ("lla camara see ajustara tambien... osea en si qquue quede
+// a corde" — pedido de la duena): el personaje se ve igual de grande en
+// pantalla y es el MUNDO el que crece/encoge a su alrededor. Los valores
+// viven en vw/vh (el tamaño ACTUAL de la vista, actualizado por Draw_76
+// cada frame) porque TODO el resto del juego lee el centro de la camara
+// como obj_camera.x + vw/2 (los 7 emitters de audio con falloff 700px
+// usaban +240/+135 fijos — ahora siguen el zoom).
+// zoomCur: factor actual (lerp suave hacia el objetivo para que el zoom
+// no pegue el salto de golpe); la meta la calcula Draw_76 desde los
+// timers del jugador (shrink 0.5 / grow 1.5 / normal 1).
+vw = 480;
+vh = 270;
+zoomCur = 1;
+
 x = floor(global.player.x) - 240;
 y = floor(global.player.y) - 135;

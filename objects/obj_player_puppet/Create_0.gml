@@ -78,6 +78,15 @@ electroShield = false;
 slimeMode = false;
 isDJ = false; // v2.15 «La Torre»: FW Amy volando con el DJ (bitflag PLAYER_DJ)
 
+// v103 (CAJAS SHRINK/GROW) — defaults defensivos (patron v98c: cualquier
+// sistema que lea una variable del puppet la encuentra SIEMPRE). El
+// valor lo fija el handler de SERVER_BOX_STATE (equipo contrario del
+// rompedor / el rompedor mismo) y lo hace durar el Step de este puppet;
+// scr_wss_draw los lee para la escala (variable_instance_exists de
+// todas formas, pero el default evita la lectura antes del primer paquete).
+shrinkTimer = 0;
+growTimer = 0;
+
 isInactive = false;
 state = 0;
 angle = 0;

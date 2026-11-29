@@ -251,6 +251,21 @@ function net_udpprocess(rbuff)
                                                         cyberForm = (_cyA == SALLY_CYBER_NET_TAG_A && _cyB == SALLY_CYBER_NET_TAG_B && _cyF >= 0 && _cyF <= 2) ? _cyF : 0;
                                                 }
 
+                                                // v103 — bitflags2 (3 bytes al FINAL, patron EXACTO del
+                                                // cyber de arriba: doble etiqueta porque el buffer UDP es
+                                                // FIJO y un emisor viejo relee bytes VIEJOS, no -1).
+                                                // Etiqueta valida => ESTE byte manda: el electroShield
+                                                // viene limpio y el bit 7 queda SOLO para SLIME/DJ (un
+                                                // Chaos en slime o una FW Amy volando con el DJ ya NO
+                                                // dibujan un escudo FALSO en su puppet). Etiqueta NO
+                                                // valida (emisor viejo) => electroShield queda como lo
+                                                // dijo el bit 7 de siempre — compatibilidad total.
+                                                var _p2A = buffer_read_s(rbuff, buffer_u8);
+                                                var _p2B = buffer_read_s(rbuff, buffer_u8);
+                                                var _p2F = buffer_read_s(rbuff, buffer_u8);
+                                                if(_p2A == PLAYER2_NET_TAG_A && _p2B == PLAYER2_NET_TAG_B)
+                                                        electroShield = _p2F & PLAYER2_ELECTROSHIELD;
+
                                                 // v2.15 «La Torre»: FW Amy volando con el DJ (el
                                                 // cliente del EXE lo necesita para el stun de 3,2 s)
                                                 if(character == CHARACTER_FLEETWAY_AMY)

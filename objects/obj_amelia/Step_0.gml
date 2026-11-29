@@ -50,7 +50,7 @@ if(bounceTimer > 0)
         return;
 
 var list = ds_list_create();
-instance_place_list(x, y, obj_player_puppet, list, false);
+scr_attack_place_puppets(list); // v103: wrap con el filtro SHRINK (scr_player_hurt.gml)
 
 for(var i = 0; i < ds_list_size(list); i++)
 {

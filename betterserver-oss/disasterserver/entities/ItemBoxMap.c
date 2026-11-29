@@ -116,21 +116,28 @@ static int np_current_zone(Server* server)
         return (int)(((NPController*)ctrl[0])->stage % 4);
 }
 
-/* Sorteo con pesos desiguales (tabla identica a la del cliente:
-   macros BOX_*_WEIGHT de net_state_game.gml). */
+/* Sorteo con pesos desiguales. v103: entran SHRINK y GROW (los dos
+   nuevos de la duena) con peso BAJO (7/8 — son cajas que cambian el
+   rumbo: mas raras que las botas) y el resto se afina para que sigan
+   sumando 100: anillo 30, escudo 17, invencibilidad 13, electrico 12,
+   botas 13, shrink 7, grow 8. */
 static uint8_t itembox_roll_type(void)
 {
         int r = rand() % 100;
 
-        if (r < 35)
+        if (r < 30)
                 return ITEMTYPE_RING;
-        if (r < 55)
+        if (r < 47)
                 return ITEMTYPE_SHIELD;
-        if (r < 70)
+        if (r < 60)
                 return ITEMTYPE_INVINCIBILITY;
-        if (r < 85)
+        if (r < 72)
                 return ITEMTYPE_LIGHTNING;
-        return ITEMTYPE_BOOTS;
+        if (r < 85)
+                return ITEMTYPE_BOOTS;
+        if (r < 92)
+                return ITEMTYPE_SHRINK;
+        return ITEMTYPE_GROW;
 }
 
 /* v78: flag de exito del ultimo itembox_spawn_one (spawn_one devuelve
@@ -414,7 +421,18 @@ bool itemboxmap_tcpmsg(PeerData* v, Packet* packet)
                                    survivor cobrandolo) la reposicion es la misma:
                                    30 s por caja. */
                                 bool was_alive = !target->activated;
-                                uint16_t reward = (v->server->game.exe == v->id) ? 0 : v->id;
+                                /* v103: SHRINK es ANTI-equipo, no un buff — el pid del state 2
+                                   es la IDENTIDAD del rompedor (los clientes computan el bando
+                                   contrario con ella: "si es surv afecta exe si es exe surv",
+                                   viceversa explicita de la duena — pid 0 romperia el calculo
+                                   y un Exe rompiendola para encoger a los supervivientes es
+                                   juego legal). El veto v74 (Exe jamas cobra) queda intacto
+                                   para las 5 cajas de buff + GROW. */
+                                uint16_t reward;
+                                if (target->type == ITEMTYPE_SHRINK)
+                                        reward = v->id;
+                                else
+                                        reward = (v->server->game.exe == v->id) ? 0 : v->id;
                                 /* v98d (duena): "si un proyectil lo destruye no
                                    cuenta para el que lo destruyo... no se lo da a
                                    nadie" — ahora SI cobra: el DUENO del laser
@@ -431,7 +449,16 @@ bool itemboxmap_tcpmsg(PeerData* v, Packet* packet)
                                 if (proj)
                                 {
                                         reward = 0;
-                                        if (powner != 0
+                                        if (target->type == ITEMTYPE_SHRINK)
+                                        {
+                                                /* v103: laser que rompe un SHRINK — el dueno del
+                                                   laser es el rompedor: identidad real (sin el
+                                                   veto de Exe: el shrink es anti-equipo; el
+                                                   dueño 0 no rompe cajas). */
+                                                if (powner != 0)
+                                                        reward = powner;
+                                        }
+                                        else if (powner != 0
                                             && powner != v->server->game.exe
                                             && target->type != ITEMTYPE_BOOTS)
                                                 reward = powner;

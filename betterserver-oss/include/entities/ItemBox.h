@@ -29,12 +29,26 @@
 #define ITEMBOX_RESPAWN_COOLDOWN 30 /* s por caja destruida (v78) */
 #define ITEMBOX_RESPAWN (25 + rand() % 5) /* s de cooldown por spawner (valor Kaf) */
 
-/* Tipos de caja (viajan en u8; mismo orden que las macros BOX_* del cliente) */
+/* Tipos de caja (viajan en u8; mismo orden que el cliente) */
 #define ITEMTYPE_RING 0
 #define ITEMTYPE_SHIELD 1
 #define ITEMTYPE_INVINCIBILITY 2
 #define ITEMTYPE_LIGHTNING 3
 #define ITEMTYPE_BOOTS 4
+/* v103 (duena): dos tipos nuevos.
+   SHRINK: encoge al 50% al EQUIPO CONTRARIO del que rompe la caja por
+   8 s (hitbox de ataque menor, +50% de dano recibido, camara acorde;
+   el efecto lo aplica cada cliente afectado). OJO ANTI-CHEAT: para este
+   tipo el pid del state 2 NO se pone a 0 cuando la rompe el Exe — la
+   regla v74 (el Exe jamas cobra) sigue igual para TODA caja de BUFF,
+   pero el shrink es ANTI-equipo ("si es surv afecta exe si es exe surv"
+   — viceversa explicita de la duena): los clientes necesitan la
+   IDENTIDAD REAL del rompedor para computar el bando contrario. Un Exe
+   rompiendola para encoger a los supervivientes es juego legal.
+   GROW: el rompedor crece 10 s y bloquea ataques (todo cliente): BUFF
+   normal, la regla v74 SI aplica (Exe rompe => pid 0, nadie crece). */
+#define ITEMTYPE_SHRINK 5
+#define ITEMTYPE_GROW 6
 
 bool itembox_init(Server* server, Entity* entity);
 bool itembox_tick(Server* server, Entity* entity);

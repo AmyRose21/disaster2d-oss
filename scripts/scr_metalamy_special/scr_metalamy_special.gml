@@ -31,8 +31,8 @@
 //     (spr_metalamy_scan, slot 21) y enfriamiento de 14,5 s. Cero
 //     paquetes: los puppets ya viajan sincronizados.
 //     v93 — DATOS TACTICOS: mientras dura el revelado (V manual o ventana
-//     de la cazadora) la recarga del dash corre AL DOBLE: la maquina de
-//     caza ya sabe donde estan.
+//     de la cazadora) la recarga del dash corria AL DOBLE. v103 (duena):
+//     RETIRADA — la recarga del dash es SIEMPRE la normal, revelado o no.
 //   * v93 — GUI ANIMADA: los 4 iconos del HUD dibujan cada habilidad con
 //     SU PROPIA animacion de juego (patron «Chocola» de Vanilla) — ver
 //     drawMiniIcon en obj_playerui/Draw_64.gml.
@@ -281,15 +281,12 @@ function scr_metalamy_special()
         // v4.6 — recarga de cargas: UNA cada 3,75 s (secuencial, patron del
         // contador de rebote de Vanilla), hasta 3. Con las 3 llenas el
         // contador queda a cero para no arrastrar recarga a medias.
-        // v93 — DATOS TACTICOS: mientras dura el revelado del escaner (la V
-        // manual o la ventana pasiva de la cazadora) la recarga corre AL
-        // DOBLE (+2 por frame): la maquina de caza ya sabe donde estan.
+        // v103 (duena): la pasiva DATOS TACTICOS de v93 (recarga al DOBLE
+        // mientras duraba el revelado del escaner) SE RETIRA — siempre
+        // +1 por frame, revelado o no.
         if(dashCharges < METALAMY_DASH_MAX)
         {
-                if(scanTimer > 0)
-                        dashRecharge += 2;
-                else
-                        dashRecharge++;
+                dashRecharge++;
 
                 if(dashRecharge >= METALAMY_DASH_RECHARGE)
                 {

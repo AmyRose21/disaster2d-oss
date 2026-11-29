@@ -251,14 +251,36 @@ function scr_wss_return()
 // devuelve la identidad [1, 1, 0]: el draw queda exactamente como era.
 // Se compone multiplicando con image_xscale/image_yscale (y con la escala
 // del fase 2 en Sally Canon / puppets de Sally Canon).
+//
+// v103 (CAJAS SHRINK/GROW): el factor de TAMAÑO de la caja se compone
+// AQUI — asi los 22 Draw de personajes y el Draw del puppet lo ganan
+// sin NI UNA edicion mas (todos ya multiplican por _wss[0]/_wss[1] y
+// suman _wss[2]). shrinkTimer > 0 -> ITEMBOX_SHRINK_SIZE (0.5),
+// growTimer > 0 -> ITEMBOX_GROW_SIZE (1.5). El yoff de anclaje usa la
+// fy TOTAL: los pies quedan plantados en cualquier tamaño (misma
+// formula de siempre — con la escala total el (1 - fy) ya la incluye).
+// La identidad se preserva EXACTA: sin caja activa y wssSq 0 devuelve
+// bit-a-bit [1, 1, 0] (enteros, sin aritmetica de mas).
 function scr_wss_draw()
 {
-        if(!WSS_ENABLED || !variable_instance_exists(id, "wssSq") || wssSq == 0)
+        // v103: factor de tamaño de la caja (encoger/agrandar). Se leen
+        // con variable_instance_exists: el tick es lazy (patron coyoteTimer
+        // de la casa — el Create de los 22 personajes NO se toca) y el
+        // puppet tambien los tiene (defaults v98c en su Create).
+        var _sizeF = 1;
+        if(variable_instance_exists(id, "shrinkTimer") && shrinkTimer > 0)
+                _sizeF = ITEMBOX_SHRINK_SIZE;
+        else if(variable_instance_exists(id, "growTimer") && growTimer > 0)
+                _sizeF = ITEMBOX_GROW_SIZE;
+
+        if(_sizeF == 1 && (!WSS_ENABLED || !variable_instance_exists(id, "wssSq") || wssSq == 0))
                 return [1, 1, 0];
-        
-        var _fy = 1 + wssSq;
-        var _fx = 1 - wssSq * WSS_X_RATIO;
+
+        var _sq = (WSS_ENABLED && variable_instance_exists(id, "wssSq")) ? wssSq : 0;
+
+        var _fy = (1 + _sq) * _sizeF;
+        var _fx = (1 - _sq * WSS_X_RATIO) * _sizeF;
         var _yoff = (sprite_height - sprite_yoffset) * (1 - _fy);
-        
+
         return [_fx, _fy, _yoff];
 }

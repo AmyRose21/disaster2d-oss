@@ -2497,3 +2497,94 @@ first, don't invent packets (rule 7).
   instance". The fwId pattern (entity id u16 APPENDED to every packet,
   buffer_read_s returning -1 as the old-server sentinel) is the proven
   fix that stays wire-compatible both ways.
+- **A `var` declared in ANY branch of a GML script is a function-scope
+  local for the WHOLE script — inside nested `with()` blocks it SHADOWS
+  the target instance's variables, and the shadowing is silent.** The 5
+  GM2043 warnings in net_state_game were real dead writes: `var dir`
+  (nap-snowball + spawn-effect branches) and `var dmg` (force-damage
+  branch) made the v99 deflect handlers' bare `dir = ...` / `dmg = 0`
+  write the LOCAL, never the projectile instance. Worst sub-case: the
+  bolt's guard read the local `dmg` before its declaring branch ever
+  ran — an unassigned local reads as 0, `0 <= 0` is TRUE, the
+  `continue` skipped EVERY bolt, so the demonized-Fleetway arrow
+  deflect was entirely dead since v99 while looking perfectly wired.
+  The house already had the escape hatch in the fireball's own tick
+  (`self.dir = _dir;` since v2.9) — `self.` forces instance access
+  past the shadow. Rule: inside a `with()` in a big script, NEVER use
+  a bare name that the same script declares as `var` anywhere; when a
+  Feather/GM2043 warning names a variable, grep the WHOLE script for
+  `var <name>` before deciding it's cosmetic — the warning may be
+  describing a feature that never worked.
+- **A wire bit reused by character-exclusive states becomes a
+  fake-state generator the moment two of the states can coexist on
+  one sender.** PLAYER bit 7 was "safe" three times over (SLIME =
+  Chaos-EXE-only, DJ = Fleetway-Amy-only, ELECTROSHIELD =
+  any-survivor), but the RECEIVER reads bit 7 as electroShield for
+  EVERY character: a Chaos in slime or a FW Amy flying with the DJ
+  drew a FAKE electric shield on their puppet on every other screen
+  (visual-only — zap/damage read their own sides). The v62-era
+  comment even documented the pair it checked (SLIME×ELECTRO) and
+  missed that DJ was added later into the same bit. Fix = a TAGGED
+  trailing byte (the v82 cyber-form pattern), and the tag is MANDATORY
+  because the UDP receive buffer is FIXED: an old sender makes the
+  reader re-read STALE bytes (old messages), never -1 — unlike the
+  TCP entity packets where buffer_read_s's -1 sentinel works (v102
+  fwId). Also verified: the server relays CLIENT_PLAYER_DATA bytes
+  VERBATIM (a `while pos < len` byte copy in Game.c), which is what
+  makes any appended field wire-safe both directions. When you find
+  a bit-collision family, fix ALL colliders at once: bit 7 keeps the
+  old write (old clients keep the feature), new receivers take the
+  tagged byte as authoritative, both fake-shield cases die together.
+- **When a visual effect must reach every character, compose into the
+  existing draw-scale pipeline instead of editing N draw events.**
+  The v72 WSS system already returns `[fx, fy, yoff]` from
+  scr_wss_draw() and ALL 22 character Draw_0s + the puppet already
+  multiply their body draw by it (feet-anchored via the yoff formula).
+  Adding the box-size factor INSIDE scr_wss_draw gave shrink/grow
+  scaling to every character, remote and local, with ZERO per-file
+  draw edits — and the identity path (`return [1, 1, 0]` when
+  nothing is active) stays bit-exact by returning the literal array
+  before any arithmetic. The same logic found the melee-reach hook:
+  every character runs the IDENTICAL
+  `instance_place_list(x, y, obj_player_puppet, list, false)` line,
+  so one wrapper helper (new function inside an already-registered
+  script file — avoids the ghost-asset .yyp failure mode entirely)
+  + 22 mechanical one-line substitutions covers the whole roster.
+- **An effect aimed at the breaker's OPPOSITE team cannot ride the
+  "reward pid" conventions built for personal buffs.** The v73/v74
+  rule (EXE breaks a box → server broadcasts pid 0, nobody collects)
+  encodes "the breaker collects"; the shrink box's collector is the
+  OTHER team, so the broadcast must carry the breaker's REAL
+  identity (even when the breaker is the EXE — the owner's explicit
+  "viceversa") or clients cannot compute who shrinks. House-rule
+  exceptions are the owner's to make: quote her words in the code
+  comment (scr_parry v101 precedent) and in the LEEME, and keep the
+  rule intact for every other type (grow keeps the full v73/v98d
+  veto chain). Client-side, the team math reuses what already syncs:
+  puppet.isDemonized (Step-computed from character + revivalTimes)
+  and obj_netclient.exeId as the no-puppet-yet fallback — zero new
+  packets.
+- **Camera zoom in this engine = camera_set_view_size (view 480x270,
+  port 480x270), and zooming invalidates every hard-coded
+  center/offset that "follows" the view.** obj_camera's follow math
+  (-240/-135 targets, room clamps, audio listener, look-ahead's
+  12px = 5% of half-view) plus SEVEN other files computing audio
+  falloff from `obj_camera.x + 240` all assumed the fixed view.
+  Exposing `vw/vh` on the camera (updated every frame, clamped to
+  never exceed room dimensions — menu rooms are 480x270) and
+  replacing every consumer in the same commit is the whole job; the
+  existing darktower jumpscare also writes view size (from Draw_64,
+  which runs AFTER Draw_76) and naturally wins during its cutscene —
+  document the interaction instead of fighting it.
+- **Old version-checks failing on a CLEAN tree are pre-existing
+  drift, not your regression: prove it with `git stash` before
+  touching anything.** v97/v98/v98_pass2 fail identically on HEAD
+  and on the v103 working tree (enum count grew 195→197 with v102's
+  own packets, the pool table changed in v100, KRIS_LV_XP_NORMAL is
+  now the owner's 3) — they encode pre-v99 expectations that later
+  checks superseded, previous sessions already left them red, so
+  v103 documents them instead of rewriting their assertions. The
+  checks that were green on HEAD (v98b/c/d, v99–v102) are the ones
+  YOUR change broke, and those get patched to recognize the new
+  flight (their tree-state machines enumerate every accepted
+  "flight" file-set — add yours to the chain).

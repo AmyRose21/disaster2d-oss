@@ -8431,3 +8431,97 @@ vuelo v102, todos 0 FAIL. Llaves balanceadas.
 ENTREGA: zip v102 con 16 modificados + 2 nuevos (check_v102 +
 LEEME_V102). Server C INCLUIDO: hay que recompilar el server
 (compilar_server.bat o el build de siempre).
+
+=====================================================================
+v103 (2026-11-29) — LAS CAJAS SHRINK Y GROW + GM2043 + BIT 7 + METAL AMY
+=====================================================================
+PEDIDO (duena): «La caja Shrik y la caja grow basicamente el 1 sirve
+para poder hacer mas pequeño 50 maas pequeño y lla camara see ajustara
+tambien (osea se acercara 50% hacia el personaje osea en si qquue quede
+a corde y sii muere o queda moribundo el efecto acaba en si tambien. por
+contrario (si es surv afecta exe si es exe surv) por 8 seg(la hitbox
+reducira para hacer justicia al tamaño (eso afecta a la hitbox de
+ataque) . y recibira 50% mas de daño.» + «grow hace lo contrario el que
+lo tome podra bloquear los ataques (solo dda 1 seeg de inmunidad o
+Iframe) pero cada que bloquee reducira 3 seg a su duracion el grow
+durara 10 seg». Sprites ya subidos por la duena (spr_shirk_box /
+spr_grow_box, ya en .yyp + resource_order — chequeado).
+
+SHRINK (tipo 5): equipo CONTRARIO del rompedor («viceversa» explicita:
+el server manda el pid REAL aunque rompa el Exe — el veto v74 queda
+intacto para los 5 buffs + grow; sin el pid real los clientes no
+pueden computar el bando contrario). 8 s: tamaño 50% via scr_wss_draw
+(factor compuesto — los 22 Draws + el puppet lo ganan con CERO ediciones
+de draw, identidad bit-a-bit preservada), cámara al mismo factor («que
+quede acorde»: obj_camera gana vw/vh + lerp de zoom; 240x135 / 720x405
+/ 480x270, jamas mayor que el room), hitbox de ATAQUE al 50% en las DOS
+superfaces (puerta maestra del puppet Step: rectángulo anclado a pies +
+TODOS los pads escalados; y scr_attack_place_puppets NUEVO en
+scr_player_hurt.gml envolviendo el instance_place_list de los 22
+personajes), +50% de daño recibido (modificador de victima junto al
+cyber v82), fin por muerte (instakill, patrón botas) o moribunda (guard
+en el tick de scr_move_basic). EXCLUYENTE con grow. CERO paquetes
+nuevos: todos derivan del mismo SERVER_BOX_STATE (bando del rompedor:
+puppet master_id == pid -> isDemonized, fallback exeId).
+
+GROW (tipo 6): el rompedor al 150% por 10 s (Exe jamas, v74; el laser
+de Tails cobra a su dueño como los otros buffs). Bloqueo pagado en la
+familia de pasivas (Tower/LMS/Chocola), determinístico antes que
+aleatorio (criterio v90): 1 s de inmunidad + 3 s de costo por bloqueo,
+FX shieldbreak difundido. Camera out acorde. El puppet del rompedor se
+marca en todas las pantallas ANTES del gate de pid.
+
+GM2043 x5 (los deflects v99 NO aplicaban): net_state_game es UNA
+función y sus var dir (nap_snowball L2740, spawn effect L3641) y var dmg
+(force damage L3781) SHADOWEAN las variables de instancia dentro de
+los with() de los deflects. El grave: el guard del bolt leía la local
+dmg SIN ASIGNAR (0) -> «0 <= 0» saltaba TODAS las flechas -> el
+deflect NUNCA aplicaba (y el dmg = 0 de la variante stun también
+escribía la local). Fix: self. (el patrón que ya usaba el tick del
+fireball v2.9). Fireball: sparkle del lado malo (cosmético). Metal Amy
+bullet: asignación inerte.
+
+BIT 7 (hallazgo de la auditoría): SLIME/DJ/ELECTROSHIELD comparten bit
+7 y el receptor lo lee como electroShield para TODOS -> un Chaos en
+slime o una FW Amy volando con el DJ dibujaban un ESCUDO ELECTRICO
+FALSO en su puppet en pantallas ajenas (solo visual). Fix con el patrón
+v82: bitflags2 = 3 bytes al final [TAG_A=173, TAG_B=211, flags] (doble
+etiqueta porque el buffer UDP es FIJO: emisor viejo relee bytes
+viejos, no -1). El bit 7 se SIGUE escribiendo (compatibilidad); byte
+nuevo manda si la etiqueta casa. Server ni se entera (relay verbatim).
+
+METAL AMY: la pasiva «DATOS TACTICOS» (v93: recarga del dash al doble
+durante el scan) RETIRADA — siempre +1. JINNA NO TIENE pasiva de
+cooldown (su «+2» es el PODER por capturas de scr_jinna_power — no es
+un enfriamiento): documentado en el LEEME para que la dueña decida si
+quería otra cosa.
+
+AUDIO: los 7 emitters con falloff 700 (itembox, kaf, darktower x2, humo
+YCR, soundemitter, puppet) leían el centro de cámara como +240/+135
+fijos -> siguen obj_camera.vw/vh (el zoom mueve el centro). Jumpscare
+de Dark Tower documentado (su Draw_64 escribe view_size después: durante
+el susto manda el suyo, al acabar la cámara lo retoma).
+
+SERVER: ItemBox.h ITEMTYPE_SHRINK 5 / ITEMTYPE_GROW 6; pesos
+30/17/13/12/13/7/8 (shrink/grow raros); CLIENT_BOX_ACTIVATE: shrink sin
+veto de pid (melee y laser). RECOMPILAR EL SERVER.
+
+SUITE: módulo «Cajas» de 4 a 8 filas (+shrink, grow, iframe y costo
+del bloqueo).
+
+VERIFICACIONES: check_v103.py 153 OK / 0 FAIL. Parcheados al vuelo:
+v98b/v98c/v98d/v99/v100/v101/v102 (cadenas de estado de árbol con el
+vuelo v103 + formato de la regla de botas en v98d) + check_v99 (self.dmg
+del GM2043). v97/v98/v98_pass2 YA fallaban en el HEAD limpio ANTES de
+esta entrega (verificado con git stash: enums 195->197 del v102, tabla
+del pool v100 y KRIS_LV_XP_NORMAL 3 son drift de los commits «ewe») —
+v99+ los reemplaza; no se tocan. gcc -fsyntax-only limpio en ItemBoxMap.
+Llaves balanceadas en TODOS los GML tocados.
+
+ENTREGA: zip v103 con 54 modificados (43 juego/server — incl. el
+comentario de tipos del Create del itembox — + Suite + los 7 checks
+parcheados + 3 de memoria) + 2 nuevos (check_v103 + LEEME_V103).
+SERVER INCLUIDO: hay que recompilar (compilar_server.bat o el build de
+siempre). Suite completa: v98b 56/0, v98c 18/0, v98d 43/0, v99 64/0,
+v100 34/0, v101 28/0, v102 51/0, v103 153/0 (v97/v98/v98_pass2 = drift
+preexistente del HEAD, documentado).

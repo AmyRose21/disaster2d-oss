@@ -160,6 +160,67 @@ V102_MOD = sorted([
 V102_UNTRACKED = sorted([
     "check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt",
 ])
+# v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)
+V103_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Suite_TD2D.html",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "betterserver-oss/include/entities/ItemBox.h",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_amelia/Step_0.gml",
+    "objects/obj_amy/Step_0.gml",
+    "objects/obj_amy_canon/Step_0.gml",
+    "objects/obj_amy_fleetway/Step_0.gml",
+    "objects/obj_blaze/Step_0.gml",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_chaos/Step_0.gml",
+    "objects/obj_cream/Step_0.gml",
+    "objects/obj_darktower_sisi/Step_2.gml",
+    "objects/obj_darktower_tailsdoll/Step_2.gml",
+    "objects/obj_egg/Step_0.gml",
+    "objects/obj_exe/Step_0.gml",
+    "objects/obj_exeller/Step_0.gml",
+    "objects/obj_exetior/Step_0.gml",
+    "objects/obj_itembox/Step_2.gml",
+    "objects/obj_itembox/Create_0.gml",
+    "objects/obj_jinna/Step_0.gml",
+    "objects/obj_kaf_speedboobster/Step_2.gml",
+    "objects/obj_knux/Step_0.gml",
+    "objects/obj_kris/Step_0.gml",
+    "objects/obj_metal/Step_0.gml",
+    "objects/obj_metalamy/Step_0.gml",
+    "objects/obj_netclient/Step_2.gml",
+    "objects/obj_player_puppet/Create_0.gml",
+    "objects/obj_player_puppet/Step_0.gml",
+    "objects/obj_rouge/Step_0.gml",
+    "objects/obj_sally/Step_0.gml",
+    "objects/obj_sally_canon/Step_0.gml",
+    "objects/obj_sonic/Step_0.gml",
+    "objects/obj_soundemitter/Step_2.gml",
+    "objects/obj_tails/Step_0.gml",
+    "objects/obj_vanilla/Step_0.gml",
+    "objects/obj_ycr_smokearea/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_metalamy_special/scr_metalamy_special.gml",
+    "scripts/scr_move_basic/scr_move_basic.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "scripts/scr_wss/scr_wss.gml",
+    "worklog.md",
+])
+V103_UNTRACKED = sorted([
+    "check_v103.py", "LEEME_V103_SHRINK_Y_GROW.txt",
+])
+
 # estado del arbol: limpio (commiteado) / vuelo propio / vuelo del v99
 if mod_files == []:
     _estado = "arbol limpio: v98d ya commiteado upstream"
@@ -176,6 +237,9 @@ elif mod_files == V100B_MOD:
 elif mod_files == V102_MOD:
     _estado = "vuelo del v102 (auditoria de escudos) sobre el HEAD nuevo"
     _mods_ok = untracked == V102_UNTRACKED
+elif mod_files == V103_MOD:
+    _estado = "vuelo del v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)"
+    _mods_ok = untracked == V103_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _mods_ok = False
@@ -184,7 +248,7 @@ chk(f"estado del arbol: {_estado} — ni un archivo de mas, cero .yy/.yyp",
     f"real mods: {mod_files} untracked: {untracked}")
 chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
 chk("KAF INTACTO (regla de la duena): ni el monitor ni KindAndFair.c en la lista",
-    "kaf" not in st.lower() and "KindAndFair" not in st)
+    "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)  # v103: el speedbooster SOLO cambia su centro de AUDIO (zoom de camara)
 
 lcr = rd("objects/obj_tails_projectile/Create_0.gml")
 lstep = rd("objects/obj_tails_projectile/Step_0.gml")
@@ -259,7 +323,7 @@ chk("server: difunde el pid resuelto (ya NO is_proj ? 0 : pid)",
 # ---------------------------------------------------------------------------
 print("=== 5. LAS EXCEPCIONES DE LA DUENA ===")
 chk("BOTAS por proyectil NO cobran: type != ITEMTYPE_BOOTS en la regla",
-    re.search(r"proj\)\s*\n\s*\{\s*\n\s*reward = 0;\s*\n\s*if \(powner != 0\s*\n\s*&& powner != v->server->game\.exe\s*\n\s*&& target->type != ITEMTYPE_BOOTS\)", ibm_c) is not None)
+    re.search(r"proj\)\s*\n\s*\{\s*\n\s*reward = 0;\s*\n(?s:(?:\s*if \(target->type == ITEMTYPE_SHRINK\)\s*\{.*?\}\s*\n)?)\s*else if \(powner != 0\s*\n\s*&& powner != v->server->game\.exe\s*\n\s*&& target->type != ITEMTYPE_BOOTS\)", ibm_c) is not None)
 chk("el veto v74 sigue: el Exe jamas cobra (reward exe = 0 en melee)",
     "(v->server->game.exe == v->id) ? 0 : v->id" in ibm_c)
 chk("Kaf monitor INTACTO: CLIENT_KAFMONITOR_ACTIVATE sin campo owner",

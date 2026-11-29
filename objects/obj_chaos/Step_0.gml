@@ -47,7 +47,7 @@ scr_collision_basic();
 if(invisTimer <= 0 && bounceTimer <= 0 && slimeTimer <= 0)
 {
 	var list = ds_list_create();
-	instance_place_list(x, y, obj_player_puppet, list, false);
+	scr_attack_place_puppets(list); // v103: wrap con el filtro SHRINK (scr_player_hurt.gml)
 	
 	for(var i = 0; i < ds_list_size(list); i++)
 	{

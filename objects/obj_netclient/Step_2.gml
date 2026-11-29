@@ -50,6 +50,10 @@ with(global.player)
                 buffer_write(buffer, buffer_s8, image_xscale);
         
                 var bitflags = 0;
+                // v103 — bitflags2 (escudo electrico; byte nuevo al FINAL del
+                // paquete, ver PLAYER2_NET_TAG_A en net_packets): el bit 7 viejo
+                // SE SIGUE escribiendo igual para los clientes viejos.
+                var bitflags2 = 0;
         
                 if(effectTime > 0)
                         bitflags |= PLAYER_EFFECT;
@@ -124,7 +128,10 @@ with(global.player)
                         if(global.character != CHARACTER_EXE
                         && variable_instance_exists(global.player, "electricShieldTimer")
                         && global.player.electricShieldTimer > 0)
-                                bitflags |= PLAYER_ELECTROSHIELD;
+                        {
+                                bitflags |= PLAYER_ELECTROSHIELD; // bit 7: clientes viejos
+                                bitflags2 |= PLAYER2_ELECTROSHIELD; // v103: byte nuevo
+                        }
 
                         // v71 ITEM BOX v3 — ESCUDO DE BURBUJA para TODOS: mismo bit
                         // PLAYER_SALLYSHIELD de siempre. Sally/SallyCanon/Rouge lo
@@ -192,6 +199,15 @@ with(global.player)
                                 buffer_write(buffer, buffer_u8, SALLY_CYBER_NET_TAG_B);
                                 buffer_write(buffer, buffer_u8, clamp(floor(cyberForm), 0, 2));
                         }
+
+                        // v103 — bitflags2 al FINAL (3 bytes con doble etiqueta, mismo
+                        // patron del cyber de arriba). El escudo electrico viaja AQUI
+                        // (bit 7 = SLIME/DJ para los clientes nuevos; los viejos siguen
+                        // leyendo el bit 7 de siempre): un Chaos en slime o una FW Amy
+                        // volando con el DJ ya no dibujan un escudo FALSO en su puppet.
+                        buffer_write(buffer, buffer_u8, PLAYER2_NET_TAG_A);
+                        buffer_write(buffer, buffer_u8, PLAYER2_NET_TAG_B);
+                        buffer_write(buffer, buffer_u8, bitflags2);
                 }
                 else
                 {

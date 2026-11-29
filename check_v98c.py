@@ -174,6 +174,67 @@ V102_MOD = sorted([
 V102_UNTRACKED = sorted([
     "check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt",
 ])
+# v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)
+V103_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Suite_TD2D.html",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "betterserver-oss/include/entities/ItemBox.h",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_amelia/Step_0.gml",
+    "objects/obj_amy/Step_0.gml",
+    "objects/obj_amy_canon/Step_0.gml",
+    "objects/obj_amy_fleetway/Step_0.gml",
+    "objects/obj_blaze/Step_0.gml",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_chaos/Step_0.gml",
+    "objects/obj_cream/Step_0.gml",
+    "objects/obj_darktower_sisi/Step_2.gml",
+    "objects/obj_darktower_tailsdoll/Step_2.gml",
+    "objects/obj_egg/Step_0.gml",
+    "objects/obj_exe/Step_0.gml",
+    "objects/obj_exeller/Step_0.gml",
+    "objects/obj_exetior/Step_0.gml",
+    "objects/obj_itembox/Step_2.gml",
+    "objects/obj_itembox/Create_0.gml",
+    "objects/obj_jinna/Step_0.gml",
+    "objects/obj_kaf_speedboobster/Step_2.gml",
+    "objects/obj_knux/Step_0.gml",
+    "objects/obj_kris/Step_0.gml",
+    "objects/obj_metal/Step_0.gml",
+    "objects/obj_metalamy/Step_0.gml",
+    "objects/obj_netclient/Step_2.gml",
+    "objects/obj_player_puppet/Create_0.gml",
+    "objects/obj_player_puppet/Step_0.gml",
+    "objects/obj_rouge/Step_0.gml",
+    "objects/obj_sally/Step_0.gml",
+    "objects/obj_sally_canon/Step_0.gml",
+    "objects/obj_sonic/Step_0.gml",
+    "objects/obj_soundemitter/Step_2.gml",
+    "objects/obj_tails/Step_0.gml",
+    "objects/obj_vanilla/Step_0.gml",
+    "objects/obj_ycr_smokearea/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_metalamy_special/scr_metalamy_special.gml",
+    "scripts/scr_move_basic/scr_move_basic.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "scripts/scr_wss/scr_wss.gml",
+    "worklog.md",
+])
+V103_UNTRACKED = sorted([
+    "check_v103.py", "LEEME_V103_SHRINK_Y_GROW.txt",
+])
+
 # estado del arbol (lecciones del 'ewe' del v98b): limpio (v98c commiteado
 # upstream) / vuelo propio del v98c / vuelo del v98d (los 5 del v98c + 11
 # del v98d — check_v98c.py va como UNTRACKED, nunca commiteado).
@@ -195,6 +256,9 @@ elif mod_files == V100B_MOD:
 elif mod_files == V102_MOD:
     _estado = "vuelo del v102 (auditoria de escudos) sobre el HEAD nuevo"
     _mods_ok = untracked == V102_UNTRACKED
+elif mod_files == V103_MOD:
+    _estado = "vuelo del v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)"
+    _mods_ok = untracked == V103_UNTRACKED
 else:
     _estado = "NO RECONOCIDO"
     _mods_ok = False

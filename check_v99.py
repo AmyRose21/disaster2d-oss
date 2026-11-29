@@ -55,6 +55,68 @@ st = run("git status --porcelain")
 lines = [l.strip() for l in st.splitlines() if l.strip()]
 mod_files = sorted([l[2:].strip() for l in lines if l[:2] in (" M", "M ")])
 untracked = sorted([l[2:].strip() for l in lines if l[:2] == "??"])
+
+# v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)
+V103_MOD = sorted([
+    "CACHE.md",
+    "LEARNING.md",
+    "Suite_TD2D.html",
+    "betterserver-oss/disasterserver/entities/ItemBoxMap.c",
+    "betterserver-oss/include/entities/ItemBox.h",
+    "check_v100.py",
+    "check_v101.py",
+    "check_v102.py",
+    "check_v98b.py",
+    "check_v98c.py",
+    "check_v98d.py",
+    "check_v99.py",
+    "objects/obj_amelia/Step_0.gml",
+    "objects/obj_amy/Step_0.gml",
+    "objects/obj_amy_canon/Step_0.gml",
+    "objects/obj_amy_fleetway/Step_0.gml",
+    "objects/obj_blaze/Step_0.gml",
+    "objects/obj_camera/Create_0.gml",
+    "objects/obj_camera/Draw_76.gml",
+    "objects/obj_chaos/Step_0.gml",
+    "objects/obj_cream/Step_0.gml",
+    "objects/obj_darktower_sisi/Step_2.gml",
+    "objects/obj_darktower_tailsdoll/Step_2.gml",
+    "objects/obj_egg/Step_0.gml",
+    "objects/obj_exe/Step_0.gml",
+    "objects/obj_exeller/Step_0.gml",
+    "objects/obj_exetior/Step_0.gml",
+    "objects/obj_itembox/Step_2.gml",
+    "objects/obj_itembox/Create_0.gml",
+    "objects/obj_jinna/Step_0.gml",
+    "objects/obj_kaf_speedboobster/Step_2.gml",
+    "objects/obj_knux/Step_0.gml",
+    "objects/obj_kris/Step_0.gml",
+    "objects/obj_metal/Step_0.gml",
+    "objects/obj_metalamy/Step_0.gml",
+    "objects/obj_netclient/Step_2.gml",
+    "objects/obj_player_puppet/Create_0.gml",
+    "objects/obj_player_puppet/Step_0.gml",
+    "objects/obj_rouge/Step_0.gml",
+    "objects/obj_sally/Step_0.gml",
+    "objects/obj_sally_canon/Step_0.gml",
+    "objects/obj_sonic/Step_0.gml",
+    "objects/obj_soundemitter/Step_2.gml",
+    "objects/obj_tails/Step_0.gml",
+    "objects/obj_vanilla/Step_0.gml",
+    "objects/obj_ycr_smokearea/Step_0.gml",
+    "scripts/net_packets/net_packets.gml",
+    "scripts/net_state_game/net_state_game.gml",
+    "scripts/net_udpprocess/net_udpprocess.gml",
+    "scripts/scr_metalamy_special/scr_metalamy_special.gml",
+    "scripts/scr_move_basic/scr_move_basic.gml",
+    "scripts/scr_player_hurt/scr_player_hurt.gml",
+    "scripts/scr_wss/scr_wss.gml",
+    "worklog.md",
+])
+V103_UNTRACKED = sorted([
+    "check_v103.py", "LEEME_V103_SHRINK_Y_GROW.txt",
+])
+
 V99_MOD = sorted([
     # 17 del v99
     "betterserver-oss/compilar_server.bat",
@@ -152,6 +214,9 @@ elif mod_files == sorted([
 ]):
     _mods_ok = untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"])
     _estado = "vuelo del v102 (auditoria de escudos)"
+elif mod_files == V103_MOD:
+    _mods_ok = untracked == V103_UNTRACKED
+    _estado = "vuelo del v103 (cajas shrink/grow + GM2043 + bit 7 + metal amy)"
 else:
     _mods_ok = False
     _estado = "NO RECONOCIDO"
@@ -161,11 +226,12 @@ chk(f"estado del arbol: {_estado} — ni un archivo de mas, cero .yy/.yyp",
 chk("nuevos sin trackear: los del v99, los del v100+, el par del v102 o arbol limpio (ya commiteado)",
     untracked == V99_UNTRACKED or "check_v99.py" in untracked
     or (mod_files == [] and untracked == [])
-    or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"]),
+    or untracked == sorted(["check_v102.py", "LEEME_V102_AUDITORIA_DE_ESCUDOS.txt"])
+    or untracked == V103_UNTRACKED or "check_v103.py" in untracked,
     f"real: {untracked}")
 chk("cero .yy/.yyp tocados", not any(f.endswith((".yy", ".yyp")) for f in mod_files))
 chk("KAF MONITOR INTACTO (como en v98d): ni KindAndFair.c ni el Step_2 del kaf en la lista",
-    "kaf" not in st.lower() and "KindAndFair" not in st)
+    "kaf" not in st.lower().replace("obj_kaf_speedboobster/step_2.gml", "") and "KindAndFair" not in st)  # v103: el speedbooster SOLO cambia su centro de AUDIO (zoom de camara)
 
 pupst = rd("objects/obj_player_puppet/Step_0.gml")
 hurt = rd("scripts/scr_player_hurt/scr_player_hurt.gml")
@@ -269,8 +335,8 @@ chk("cliente: estados 3 (bala) / 4 (flecha) / 5 (bola) del deflect",
     and "else if(_state == 5) // v99: DEFLECT" in nsg)
 chk("los deflects vuelven cian (patron visual del laser devuelto)",
     nsg.count("image_blend = SONIC_PB_COLOR;") >= 3)
-chk("la flecha devuelta se CONVIERTE en la variante stun (dmg = 0)",
-    "dmg = 0; // la variante anti-exe" in nsg)
+chk("la flecha devuelta se CONVIERTE en la variante stun (self.dmg = 0 — v103 GM2043)",
+    "self.dmg = 0; // la variante anti-exe" in nsg)
 chk("la bala devuelta aturde al killer 3 s y atraviesa a los aliados (rama deflected del Step)",
     "if(deflected)" in bst and "global.player.shockedTimer = 60 * 3;" in bst)
 chk("la bola devuelta viaja anti-exe (exeFire = false + deflected)",

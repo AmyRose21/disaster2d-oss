@@ -295,6 +295,32 @@ function scr_move_basic()
                 }
         }
 
+        // v103 (CAJAS SHRINK/GROW) — ticks de los dos tamaños. La caja los
+        // fija (net_state_game, equipo contrario / rompedor) y AQUI duran:
+        // el 50% de escala, +50% de dano y el bloqueo del grow se leen en
+        // vivo desde scr_wss_draw / scr_player_hurt / obj_camera. FIN por
+        // MORIBUNDO ("si muere o queda moribundo el efecto acaba" — regla
+        // de la duena): la muerte real la cubre scr_player_instakill (el
+        // muerto no corre este tick), la moribunda de Rouge/Kris/Vanilla
+        // si pasa por aqui tirada — guard con variable_instance_exists
+        // (leccion v71: solo esos personajes declaran moribundaState).
+        // Sin sonido de fin: la vuelta de tamano se ve sola (escala + camara).
+        if(variable_instance_exists(id, "shrinkTimer") && shrinkTimer > 0)
+        {
+                if(variable_instance_exists(id, "moribundaState") && moribundaState > 0)
+                        shrinkTimer = 0;
+                else
+                        shrinkTimer--;
+        }
+
+        if(variable_instance_exists(id, "growTimer") && growTimer > 0)
+        {
+                if(variable_instance_exists(id, "moribundaState") && moribundaState > 0)
+                        growTimer = 0;
+                else
+                        growTimer--;
+        }
+
         // v71 ITEM BOX v3 — tick del ESCUDO DE BURBUJA (shieldTimer) para el
         // RESTO de personajes: Sally/SallyCanon/Rouge NO pasan por aquí (sus
         // specials scr_sally_special L275 / scr_rouge_special L912 ya llevan
